@@ -38,6 +38,8 @@ export async function verifyLocalFiles(context, id) {
     await writeFile(path.join(dir, name), yaml);
     await writeFile(path.join(dir, 'index.html'), '<a download href="' + url + '">Open YAML</a>');
     await manager.goto('chrome://extensions');
+    // Command-line unpacked installs initially work without developer mode. A settings reload needs it.
+    await manager.evaluate(() => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
     await setAccess(true);
     // Cold extension startup can finish registering its persistent rules after the settings change.
     await page.goto('chrome-extension://' + id + '/manifest.json');
@@ -76,6 +78,10 @@ export async function verifyLocalFiles(context, id) {
     console.log('Passed local YAML navigation, file links, copy, missing-file and access-toggle checks.');
   } catch (error) {
     console.error('Local fixture page:', page.url(), error.message);
+    console.error('File access diagnostics:', await manager.evaluate(async id => {
+      const ext = await chrome.developerPrivate.getExtensionInfo(id);
+      return { state: ext.state, access: ext.fileAccess, disabled: ext.disableReasons };
+    }, id));
     throw error;
   } finally {
     await page.close();
