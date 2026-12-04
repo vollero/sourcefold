@@ -20,10 +20,11 @@ test('every viewer format matches a direct navigation, including signed links', 
 });
 test('preserves explicit plain-text encodings; HTML and media keep browser behavior', () => {
   const [normal, encoded] = rules;
-  const [media, charset] = normal.condition.excludedResponseHeaders;
+  const [media] = normal.condition.responseHeaders;
+  const [charset] = normal.condition.excludedResponseHeaders;
   assert.deepEqual(encoded.condition.responseHeaders, [charset]);
   assert.ok(!encoded.action.responseHeaders.some(change => change.header === 'content-type'));
-  const patterns = media.excludedValues.map(value => new RegExp('^' + value.split('*').map(
+  const patterns = media.values.map(value => new RegExp('^' + value.split('*').map(
     part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i'));
   for (const mime of ['text/html', 'application/xhtml+xml', 'application/pdf', 'video/mp2t', 'image/png']) {
     assert.ok(!patterns.some(pattern => pattern.test(mime)), mime);

@@ -33,6 +33,9 @@ const server = createServer((req, res) => {
   if (['/word_count.py', '/file.CPP', '/archive.zip'].includes(url.pathname)) {
     headers['Content-Disposition'] = 'attachment; filename="' + url.pathname.slice(1) + '"';
   }
+  if (url.pathname === '/settings.yaml') {
+    headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+  }
   res.writeHead(200, headers);
   res.end(fixture[1]);
 });
@@ -60,10 +63,14 @@ try {
     return {
       enabled: await dnr.getEnabledRulesets(),
       result: await dnr.testMatchOutcome({ url, type: 'main_frame', method: 'get',
-        responseHeaders: { 'content-type': ['application/octet-stream'], 'content-disposition': ['attachment'] } }),
+        responseHeaders: { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment' } }),
     };
   }, origin + '/file.CPP?sig=ok');
   console.log('Attachment rule:', JSON.stringify(match));
+  console.log('Rule compilation:', await management.evaluate(async () => {
+    const rules = await (await fetch(chrome.runtime.getURL('rules.json'))).json();
+    return chrome.declarativeNetRequest.isRegexSupported({ regex: rules[0].condition.regexFilter });
+  }));
   await management.close();
   page = await context.newPage();
   const errors = [];
@@ -76,6 +83,10 @@ try {
   });
   page.setDefaultTimeout(10_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  await page.goto(origin + '/settings.yaml');
+  await page.getByRole('heading', { name: 'settings.yaml' }).waitFor();
+  await page.getByRole('button', { name: 'Copy code' }).click();
+  console.log('Sandboxed source copy:', await page.getByRole('status').textContent());
   await page.goto(origin);
   assert.equal(await page.evaluate(() => window.fixtureLoaded), true);
   await page.getByText('C++ attachment').click();
