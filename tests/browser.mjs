@@ -50,6 +50,21 @@ try {
     headless: true, viewport: { width: 1280, height: 800 }, colorScheme: 'light',
     args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension],
   });
+  const management = await context.newPage();
+  await management.goto('chrome://extensions');
+  const id = await management.evaluate(async () =>
+    (await chrome.developerPrivate.getExtensionsInfo({})).find(item => item.name === 'Sourcefold').id);
+  await management.goto('chrome-extension://' + id + '/manifest.json');
+  const match = await management.evaluate(async url => {
+    const dnr = chrome.declarativeNetRequest;
+    return {
+      enabled: await dnr.getEnabledRulesets(),
+      result: await dnr.testMatchOutcome({ url, type: 'main_frame', method: 'get',
+        responseHeaders: { 'content-type': ['application/octet-stream'], 'content-disposition': ['attachment'] } }),
+    };
+  }, origin + '/file.CPP?sig=ok');
+  console.log('Attachment rule:', JSON.stringify(match));
+  await management.close();
   page = await context.newPage();
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
