@@ -23,8 +23,9 @@ function handleDownloadLink(event) {
 }
 
 const file = identifyFile(new URL(location.href));
-const original = document.contentType === 'text/plain' && document.querySelector('body > pre:only-child');
-if (original && file) {
+if (file && document.contentType === 'text/plain' && document.body) {
+  // Chromium omits the native <pre> for an empty response.
+  const original = document.querySelector('body > pre') || document.body;
   renderViewer(file, original.textContent);
 } else {
   document.addEventListener('click', handleDownloadLink, true);

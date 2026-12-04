@@ -44,12 +44,7 @@ function appendTokens(parent, tokens) {
 }
 
 async function copySource(text) {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return;
-    } catch { /* HTTP and restricted clipboard policies can use the user-initiated copy event. */ }
-  }
+  // The trusted click can copy immediately, including on HTTP and sandboxed raw-file hosts.
   let handled = false;
   const onCopy = event => {
     event.clipboardData.setData('text/plain', text);
@@ -58,10 +53,11 @@ async function copySource(text) {
   };
   document.addEventListener('copy', onCopy, true);
   try {
-    if (!document.execCommand('copy') || !handled) throw new Error('Clipboard unavailable');
+    if (document.execCommand('copy') && handled) return;
   } finally {
     document.removeEventListener('copy', onCopy, true);
   }
+  await navigator.clipboard.writeText(text);
 }
 
 function renderViewer({ name, language }, source) {
@@ -98,8 +94,9 @@ function renderViewer({ name, language }, source) {
   details.append(title, meta);
   const actions = element('div', 'actions');
   const copy = button('Copy code', 'copy', 'primary');
-  const save = button('Save text', 'save', 'secondary');
-  save.title = 'Save the displayed source as UTF-8 text';
+  const opaqueOrigin = window.origin === 'null';
+  const save = button(opaqueOrigin ? 'Save options' : 'Save text', 'save', 'secondary');
+  save.title = opaqueOrigin ? 'Show how to save this file' : 'Save the displayed source as UTF-8 text';
   actions.append(save, copy);
   summary.append(details, actions);
 
@@ -127,11 +124,17 @@ function renderViewer({ name, language }, source) {
   document.body.style.margin = '0';
   document.body.replaceChildren(host);
 
+  let resetCopyLabel;
   copy.addEventListener('click', async () => {
+    clearTimeout(resetCopyLabel);
+    status.classList.remove('visible');
     try {
       await copySource(source);
       copy.replaceChildren(glyph('check'), element('span', '', 'Copied'));
       status.textContent = 'Source copied to clipboard.';
+      resetCopyLabel = setTimeout(() => {
+        copy.replaceChildren(glyph('copy'), element('span', '', 'Copy code'));
+      }, 2000);
     } catch {
       const selection = root.getSelection?.() || window.getSelection();
       const range = document.createRange();
@@ -143,6 +146,13 @@ function renderViewer({ name, language }, source) {
     }
   });
   save.addEventListener('click', () => {
+    if (opaqueOrigin) {
+      const originalLink = element('a', '', name);
+      originalLink.href = location.href;
+      status.replaceChildren('Right-click ', originalLink, ' and choose “Save link as…” to save the original file.');
+      status.classList.add('visible');
+      return;
+    }
     const blobURL = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
     const link = element('a');
     link.href = blobURL;

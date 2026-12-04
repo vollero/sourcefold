@@ -81,9 +81,12 @@ try {
   await page.goto(origin + '/settings.yaml');
   await page.getByRole('heading', { name: 'settings.yaml' }).waitFor();
   await page.getByRole('button', { name: 'Copy code' }).click();
-  console.log('Sandboxed source copy:', await page.getByRole('status').textContent());
+  await page.getByRole('button', { name: 'Copied' }).waitFor();
+  await page.getByRole('button', { name: 'Save options' }).click();
+  assert.equal(await page.getByRole('status').getByRole('link').getAttribute('href'), origin + '/settings.yaml');
   await page.goto(origin);
   assert.equal(await page.evaluate(() => window.fixtureLoaded), true);
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sources['/settings.yaml'][1]);
   await page.getByText('C++ attachment').click();
   await page.getByRole('heading', { name: 'file.CPP' }).waitFor();
   assert.equal(await page.locator('code').textContent(), sources['/file.CPP'][1]);

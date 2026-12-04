@@ -33,6 +33,7 @@ button { min-height: 39px; justify-content: center; gap: 8px; border: 1px solid 
 button:hover { filter: brightness(.94); }
 button:focus-visible, .panel:focus-visible { outline: 3px solid #559f89; outline-offset: 3px; }
 .status:not(.visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.status a { color: var(--accent); }
 .status.visible { margin: 0 0 12px; }
 .panel { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .listing { display: flex; width: max-content; min-width: 100%; }
