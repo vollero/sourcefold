@@ -1,11 +1,7 @@
 import { formats } from './formats.mjs';
 
 export function createRules() {
-  const extensions = formats.flatMap(format => format.extensions).join('|');
   const contentType = 'content-type';
-  // A slash after the hostname is required. A filename in a query doesn't identify the response.
-  const path = '^https?://[^/?#]+/[^?#]*\\.(' + extensions + ')([?#]|$)';
-  const condition = { regexFilter: path, isUrlFilterCaseSensitive: false, resourceTypes: ['main_frame'], requestMethods: ['get'] };
   const displayInline = [
     { header: 'content-disposition', operation: 'remove' },
     { header: 'x-content-type-options', operation: 'set', value: 'nosniff' },
@@ -20,12 +16,23 @@ export function createRules() {
     'application/json*', 'application/*+json*', 'application/yaml*', 'application/x-yaml*',
     'application/toml*', 'application/x-sh*', 'application/x-shellscript*',
   ] };
-  return [
-    { id: 1, priority: 1, condition: { ...condition, responseHeaders: [sourceMedia], excludedResponseHeaders: [declaredTextEncoding] },
-      action: { type: 'modifyHeaders', responseHeaders: [
-        ...displayInline, { header: contentType, operation: 'set', value: 'text/plain; charset=utf-8' },
-      ] } },
-    { id: 2, priority: 1, condition: { ...condition, responseHeaders: [declaredTextEncoding] },
-      action: { type: 'modifyHeaders', responseHeaders: displayInline } },
-  ];
+  // Each compiled expression must fit Chrome's per-rule RE2 memory limit.
+  return formats.flatMap(({ extensions }, index) => {
+    const regexFilter = '^https?://[^/?#]+/[^?#]*\\.(' + extensions.join('|') + ')([?#]|$)';
+    const condition = { regexFilter, isUrlFilterCaseSensitive: false, resourceTypes: ['main_frame'], requestMethods: ['get'] };
+    return [
+      {
+        id: index * 2 + 1, priority: 1,
+        condition: { ...condition, responseHeaders: [sourceMedia], excludedResponseHeaders: [declaredTextEncoding] },
+        action: { type: 'modifyHeaders', responseHeaders: [
+          ...displayInline, { header: contentType, operation: 'set', value: 'text/plain; charset=utf-8' },
+        ] },
+      },
+      {
+        id: index * 2 + 2, priority: 1,
+        condition: { ...condition, responseHeaders: [declaredTextEncoding] },
+        action: { type: 'modifyHeaders', responseHeaders: displayInline },
+      },
+    ];
+  });
 }

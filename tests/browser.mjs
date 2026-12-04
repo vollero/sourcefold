@@ -58,19 +58,14 @@ try {
   const id = await management.evaluate(async () =>
     (await chrome.developerPrivate.getExtensionsInfo({})).find(item => item.name === 'Sourcefold').id);
   await management.goto('chrome-extension://' + id + '/manifest.json');
-  const match = await management.evaluate(async url => {
-    const dnr = chrome.declarativeNetRequest;
-    return {
-      enabled: await dnr.getEnabledRulesets(),
-      result: await dnr.testMatchOutcome({ url, type: 'main_frame', method: 'get',
-        responseHeaders: { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment' } }),
-    };
-  }, origin + '/file.CPP?sig=ok');
-  console.log('Attachment rule:', JSON.stringify(match));
-  console.log('Rule compilation:', await management.evaluate(async () => {
+  const ruleChecks = await management.evaluate(async () => {
     const rules = await (await fetch(chrome.runtime.getURL('rules.json'))).json();
-    return chrome.declarativeNetRequest.isRegexSupported({ regex: rules[0].condition.regexFilter });
-  }));
+    const dnr = chrome.declarativeNetRequest;
+    const patterns = [...new Set(rules.map(rule => rule.condition.regexFilter))];
+    const supported = await Promise.all(patterns.map(regex => dnr.isRegexSupported({ regex, isCaseSensitive: false })));
+    return { enabled: await dnr.getEnabledRulesets(), rejected: patterns.filter((_, i) => !supported[i].isSupported) };
+  });
+  assert.deepEqual(ruleChecks, { enabled: ['source_files'], rejected: [] });
   await management.close();
   page = await context.newPage();
   const errors = [];

@@ -5,11 +5,12 @@ import { createRules } from '../src/rules.mjs';
 
 const rules = createRules();
 test('every viewer format matches a direct navigation, including signed links', () => {
+  for (const ext of formats.flatMap(format => format.extensions)) {
+    const url = 'https://files.example/a%20file.' + ext.toUpperCase() + '?sig=abc';
+    assert.equal(rules.filter(rule => new RegExp(rule.condition.regexFilter, 'i').test(url)).length, 2, ext);
+  }
   for (const rule of rules) {
     const pattern = new RegExp(rule.condition.regexFilter, 'i');
-    for (const ext of formats.flatMap(format => format.extensions)) {
-      assert.match('https://files.example/a%20file.' + ext.toUpperCase() + '?sig=abc', pattern);
-    }
     for (const url of ['https://example.com/a?file=s.py', 'https://code.py/', 'https://a/b.py/file',
       'https://a/b.cpp.zip', 'file:///tmp/test.c', 'blob:https://a/b.py']) {
       assert.doesNotMatch(url, pattern);
