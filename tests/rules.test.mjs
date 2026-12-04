@@ -1,0 +1,34 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { formats } from '../src/formats.mjs';
+import { createRules } from '../src/rules.mjs';
+
+const rules = createRules();
+test('every viewer format matches a direct navigation, including signed links', () => {
+  for (const rule of rules) {
+    const pattern = new RegExp(rule.condition.regexFilter, 'i');
+    for (const ext of formats.flatMap(format => format.extensions)) {
+      assert.match('https://files.example/a%20file.' + ext.toUpperCase() + '?sig=abc', pattern);
+    }
+    for (const url of ['https://example.com/a?file=s.py', 'https://code.py/', 'https://a/b.py/file',
+      'https://a/b.cpp.zip', 'file:///tmp/test.c', 'blob:https://a/b.py']) {
+      assert.doesNotMatch(url, pattern);
+    }
+    assert.deepEqual(rule.condition.resourceTypes, ['main_frame']);
+    assert.deepEqual(rule.condition.requestMethods, ['get']);
+  }
+});
+test('preserves explicit plain-text encodings; HTML and media keep browser behavior', () => {
+  const [normal, encoded] = rules;
+  const [media, charset] = normal.condition.excludedResponseHeaders;
+  assert.deepEqual(encoded.condition.responseHeaders, [charset]);
+  assert.ok(!encoded.action.responseHeaders.some(change => change.header === 'content-type'));
+  const patterns = media.excludedValues.map(value => new RegExp('^' + value.split('*').map(
+    part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i'));
+  for (const mime of ['text/html', 'application/xhtml+xml', 'application/pdf', 'video/mp2t', 'image/png']) {
+    assert.ok(!patterns.some(pattern => pattern.test(mime)), mime);
+  }
+  for (const mime of ['text/x-python', 'text/javascript', 'application/octet-stream', 'application/json']) {
+    assert.ok(patterns.some(pattern => pattern.test(mime)), mime);
+  }
+});

@@ -1,0 +1,16 @@
+{
+  "name": "sourcefold",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/rules.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "package": "npm run build && python3 scripts/package.py"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.0",
+    "prismjs": "1.30.0"
+  }
+}

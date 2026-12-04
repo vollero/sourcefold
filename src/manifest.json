@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Sourcefold",
+  "description": "Open code file links in a syntax-highlighted viewer. Read, copy, or save the source directly in your browser.",
+  "minimum_chrome_version": "128",
+  "permissions": ["declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "source_files", "enabled": true, "path": "rules.json" }]
+  },
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["content.js"],
+    "run_at": "document_end"
+  }]
+}

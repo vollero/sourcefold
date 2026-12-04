@@ -1,0 +1,12 @@
+export const formats = [
+  { id: 'c', label: 'C', extensions: ['c', 'h'] },
+  { id: 'cpp', label: 'C++', extensions: ['cc', 'cpp', 'cxx', 'hh', 'hpp', 'hxx', 'ipp', 'tpp'] },
+  { id: 'python', label: 'Python', extensions: ['py', 'pyi', 'pyw'] },
+  { id: 'yaml', label: 'YAML', extensions: ['yaml', 'yml'] },
+  { id: 'javascript', label: 'JavaScript', extensions: ['js', 'mjs', 'cjs'] },
+  { id: 'typescript', label: 'TypeScript', extensions: ['ts', 'mts', 'cts'] },
+  { id: 'json', label: 'JSON', extensions: ['json'] },
+  { id: 'css', label: 'CSS', extensions: ['css'] },
+  { id: 'bash', label: 'Shell', extensions: ['sh', 'bash'] },
+  { id: 'toml', label: 'TOML', extensions: ['toml'] },
+];
