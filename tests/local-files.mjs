@@ -15,14 +15,24 @@ export async function verifyLocalFiles(context, id) {
   const downloads = [];
   page.on('download', item => downloads.push(item.suggestedFilename()));
   page.setDefaultTimeout(10_000);
+  page.on('framenavigated', frame => console.log('Local navigation:', frame.url()));
   async function setAccess(allowed) {
+    const info = await manager.evaluate(id => chrome.developerPrivate.getExtensionInfo(id), id);
+    if (info.fileAccess.isActive === allowed) return;
+    // Changing file access reloads the extension. The preference can change before the reload finishes.
     await manager.evaluate(async ({ id, allowed }) => {
-      await chrome.developerPrivate.updateExtensionConfiguration({ extensionId: id, fileAccess: allowed });
+      const api = chrome.developerPrivate;
+      window.sourcefoldReloaded = false;
+      const onReload = event => {
+        if (event.item_id === id && event.event_type === 'LOADED') {
+          api.onItemStateChanged.removeListener(onReload);
+          window.sourcefoldReloaded = true;
+        }
+      };
+      api.onItemStateChanged.addListener(onReload);
+      await api.updateExtensionConfiguration({ extensionId: id, fileAccess: allowed });
     }, { id, allowed });
-    await manager.waitForFunction(async ({ id, allowed }) => {
-      const ext = await chrome.developerPrivate.getExtensionInfo(id);
-      return ext.state === 'ENABLED' && ext.fileAccess.isActive === allowed;
-    }, { id, allowed });
+    await manager.waitForFunction(() => window.sourcefoldReloaded, undefined, { timeout: 10_000 });
   }
   try {
     await writeFile(path.join(dir, name), yaml);
@@ -65,7 +75,7 @@ export async function verifyLocalFiles(context, id) {
     assert.equal(await page.locator('#sourcefold-viewer').count(), 0);
     console.log('Passed local YAML navigation, file links, copy, missing-file and access-toggle checks.');
   } catch (error) {
-    console.error('Local fixture page:', page.url(), (await page.content()).slice(0, 1000));
+    console.error('Local fixture page:', page.url(), error.message);
     throw error;
   } finally {
     await page.close();
