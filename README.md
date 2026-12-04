@@ -8,6 +8,12 @@ Sourcefold opens direct links to source files in a read-only Chrome viewer. Foll
 2. Open `chrome://extensions` in Chrome 128 or later. Enable **Developer mode**, choose **Load unpacked**, and select `dist/extension/`.
 3. Open the [example Python file](https://raw.githubusercontent.com/vollero/sourcefold/main/tests/fixtures/word_count.py). Use **Copy code** and paste into a text editor.
 
+## Save a code snapshot
+
+Click **Snapshot**, choose the first and last lines, then click **Save PNG**. The image includes the filename, original line numbers, and the colors of the current viewer theme. A range from line 4 to line 12 of `settings.yaml` saves as `settings.yaml-L4-L12.png`. On sandboxed hosts such as raw GitHub, right-click the preview and choose **Save image as…**.
+
+Files up to 200 lines start with the whole file selected. Longer files start with the first 40 lines. You can change either endpoint before saving.
+
 ## Open a file from your computer
 
 Open `chrome://extensions`, choose **Sourcefold → Details**, and turn on **Allow access to file URLs**. If you already loaded an older unpacked build, click **Reload** on Sourcefold first.
@@ -25,7 +31,7 @@ The viewer follows the system light or dark theme. Files over 160,000 UTF-16 cod
 ## Development
 
 - `npm test` checks the file-matching rules.
-- `npm run package` builds the extension and produces `dist/sourcefold-0.1.1.zip` using Python 3.
+- `npm run package` builds the extension and produces `dist/sourcefold-0.2.0.zip` using Python 3.
 - For a real-browser check, run `npx playwright-core install chromium`, then `npm run build` and `npm run test:browser`. Linux CI installs browser system dependencies as well. The test saves a 1280 × 800 screenshot of the running viewer.
 - To add a language, update `src/formats.mjs`, its bundled Prism grammar dependencies, and the MIME rules where necessary.
 

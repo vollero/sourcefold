@@ -83,6 +83,12 @@ try {
   await page.getByRole('heading', { name: 'settings.yaml' }).waitFor();
   await page.getByRole('button', { name: 'Copy code' }).click();
   await page.getByRole('button', { name: 'Copied' }).waitFor();
+  await page.getByRole('button', { name: 'Snapshot' }).click();
+  const rawSnapshot = page.getByRole('dialog', { name: 'PNG snapshot' });
+  await rawSnapshot.getByRole('img').waitFor();
+  await rawSnapshot.getByText('Right-click the preview', { exact: false }).waitFor();
+  assert.equal(await rawSnapshot.getByRole('button', { name: 'Save PNG' }).count(), 0);
+  await rawSnapshot.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Save options' }).click();
   assert.equal(await page.getByRole('status').getByRole('link').getAttribute('href'), origin + '/settings.yaml');
   await page.goto(origin);
@@ -100,6 +106,44 @@ try {
   assert.equal(await page.locator('code').textContent(), sample);
   await mkdir('local/store', { recursive: true });
   await page.screenshot({ path: 'local/store/viewer-1280x800.png' });
+  await page.getByRole('button', { name: 'Snapshot' }).click();
+  const snapshot = page.getByRole('dialog', { name: 'PNG snapshot' });
+  const canvas = snapshot.locator('canvas');
+  const fullHeight = await canvas.evaluate(node => node.height);
+  await snapshot.getByLabel('To line').fill('5');
+  await snapshot.getByLabel('From line').fill('6');
+  assert.equal(await snapshot.getByRole('button', { name: 'Save PNG' }).isDisabled(), true);
+  await snapshot.getByLabel('From line').fill('3');
+  assert.ok(await canvas.evaluate(node => node.height) < fullHeight);
+  const expectedPixels = await canvas.evaluate(node => {
+    const data = node.getContext('2d').getImageData(0, 0, node.width, node.height).data;
+    const keyword = node.getRootNode().querySelector('code .token.keyword');
+    const rgb = getComputedStyle(keyword).color.match(/\d+/g).map(Number);
+    let highlighted = false;
+    for (let i = 0; i < data.length; i += 4) {
+      if (rgb.every((channel, j) => Math.abs(data[i + j] - channel) <= 2)) {
+        highlighted = true;
+        break;
+      }
+    }
+    if (!highlighted) throw new Error('The rendered snapshot is missing its keyword color.');
+    return crypto.subtle.digest('SHA-256', data).then(hash => [...new Uint8Array(hash)]);
+  });
+  const imageSaving = page.waitForEvent('download');
+  await snapshot.getByRole('button', { name: 'Save PNG' }).click();
+  const image = await imageSaving;
+  assert.equal(image.suggestedFilename(), 'word_count.py-L3-L5.png');
+  const bytes = await readFile(await image.path());
+  assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
+  const actualPixels = await page.evaluate(async base64 => {
+    const data = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([data], { type: 'image/png' }));
+    const ctx = new OffscreenCanvas(image.width, image.height).getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-256', pixels))];
+  }, bytes.toString('base64'));
+  assert.deepEqual(actualPixels, expectedPixels);
   await page.getByRole('button', { name: 'Copy code' }).click();
   await page.getByRole('button', { name: 'Copied' }).waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sample);
@@ -114,7 +158,14 @@ try {
     await page.goto(origin + filename);
     await page.getByRole('heading', { name: filename.slice(1) }).waitFor();
     assert.equal(await page.locator('code').textContent(), sources[filename][1].toString('latin1'));
-    if (filename === '/large.py') await page.getByText('Plain text preview').waitFor();
+    if (filename === '/large.py') {
+      await page.getByText('Plain text preview').waitFor();
+      await page.getByRole('button', { name: 'Snapshot' }).click();
+      assert.equal(await snapshot.getByLabel('To line').inputValue(), '40');
+      await snapshot.getByLabel('To line').fill('13000');
+      await snapshot.getByText('This range is too large', { exact: false }).waitFor();
+      await snapshot.getByRole('button', { name: 'Close' }).click();
+    }
     if (filename === '/unsafe.c') assert.equal(await page.locator('img').count(), 0);
   }
   await page.goto(origin + '/page.py');

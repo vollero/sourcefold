@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sourcefold",
-  "description": "Open code file links in a syntax-highlighted viewer. Read, copy, or save the source directly in your browser.",
+  "description": "Open code files with syntax highlighting. Copy the source, save the text, or export selected lines as a PNG snapshot.",
   "minimum_chrome_version": "128",
   "permissions": ["declarativeNetRequestWithHostAccess"],
   "host_permissions": ["http://*/*", "https://*/*", "file:///*"],

@@ -18,6 +18,7 @@ function element(tag, className, text) {
 function glyph(name) {
   const paths = {
     fold: 'M6 3.5h8l4 4v13H6z M14 3.5v5h4 M9 13l-2 2 2 2 M15 13l2 2-2 2 M13 12l-2 6',
+    camera: 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     copy: 'M8 8h12v13H8z M16 8V3H3v13h5',
     save: 'M12 3v12 M7 10l5 5 5-5 M4 16v4h16v-4',
     globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M3 12h18 M12 3c-6 5-6 13 0 18 6-5 6-13 0-18',
@@ -70,6 +71,15 @@ async function copySource(text) {
   await navigator.clipboard.writeText(text);
 }
 
+function downloadBlob(blob, name) {
+  const blobURL = URL.createObjectURL(blob);
+  const link = element('a');
+  link.href = blobURL;
+  link.download = name.replace(/[/\\\u0000-\u001f]/g, '_');
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(blobURL), 30_000);
+}
+
 function renderViewer({ name, language }, source, originLabel = location.host) {
   const host = element('div');
   host.id = 'sourcefold-viewer';
@@ -107,7 +117,8 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
   const opaqueOrigin = window.origin === 'null';
   const save = button(opaqueOrigin ? 'Save options' : 'Save text', 'save', 'secondary');
   save.title = opaqueOrigin ? 'Show how to save this file' : 'Save the displayed source as UTF-8 text';
-  actions.append(save, copy);
+  const snapshot = button('Snapshot', 'camera', 'secondary');
+  actions.append(snapshot, save, copy);
   summary.append(details, actions);
 
   const status = element('div', 'status');
@@ -133,6 +144,8 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
   document.title = name + ' · Sourcefold';
   document.body.style.margin = '0';
   document.body.replaceChildren(host);
+
+  snapshot.addEventListener('click', () => openSnapshot(root, code, source, name, lines, opaqueOrigin));
 
   let resetCopyLabel;
   copy.addEventListener('click', async () => {
@@ -163,12 +176,7 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
       status.classList.add('visible');
       return;
     }
-    const blobURL = URL.createObjectURL(new Blob([source], { type: 'text/plain;charset=utf-8' }));
-    const link = element('a');
-    link.href = blobURL;
-    link.download = name.replace(/[/\\\u0000-\u001f]/g, '_');
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(blobURL), 30_000);
+    downloadBlob(new Blob([source], { type: 'text/plain;charset=utf-8' }), name);
   });
 
   if (highlighting && source) {

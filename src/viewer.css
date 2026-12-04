@@ -26,7 +26,7 @@ h1 { margin: 0 0 12px; font: 600 clamp(26px, 3.2vw, 44px)/1.12 "Inter", system-u
 .meta { flex-wrap: wrap; gap: 9px; color: var(--sub); font-size: 12px; }
 .meta > span + span::before { content: '·'; margin-right: 9px; }
 .language { border-radius: 4px; background: var(--chip); color: var(--accent); padding: 2px 8px; font-weight: 650; }
-.actions { gap: 8px; flex-shrink: 0; }
+.actions { gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
 button { min-height: 39px; justify-content: center; gap: 8px; border: 1px solid var(--line); padding: 8px 14px; border-radius: 7px; font: 600 13px/1.4 "Inter", system-ui, sans-serif; cursor: pointer; }
 .secondary { background: var(--surface); color: var(--ink); }
 .primary { min-width: 108px; color: var(--accentText); background: var(--accent); border-color: var(--accent); }
@@ -66,3 +66,15 @@ code { font: inherit; }
   .token.number, .token.boolean, .token.constant, .token.symbol { color: #e6ba8b; }
   .token.property, .token.key, .token.attr-name, .token.variable { color: #ebb6a6; }
 }
+
+.snapshot { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 22px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; }
+.snapshot::backdrop { background: rgb(12 25 18 / .5); }
+.snapshot h2 { margin: 0 0 14px; font-size: 20px; }
+.snapshot-controls { display: flex; gap: 14px; margin-bottom: 12px; }
+.snapshot-controls label { display: grid; gap: 4px; font-size: 13px; }
+.snapshot-controls input { width: 7em; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 6px; font: inherit; }
+.snapshot-preview { max-height: 52vh; overflow: auto; }
+.snapshot-preview canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+.snapshot-status { margin: 10px 0; }
+.snapshot .actions { justify-content: flex-end; }
+.snapshot button:disabled { opacity: .5; cursor: default; }

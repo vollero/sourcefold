@@ -19,6 +19,7 @@ const viewer = [
   'return Prism;',
   '}',
   await read('src/viewer.js'),
+  await read('src/snapshot.js'),
 ].join('\n');
 await Promise.all([
   writeFile(new URL('viewer.js', out), viewer),

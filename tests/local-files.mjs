@@ -57,6 +57,20 @@ export async function verifyLocalFiles(context, id) {
     await page.getByRole('heading', { name }).waitFor();
     assert.deepEqual(downloads, []);
 
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.getByRole('button', { name: 'Snapshot' }).click();
+    const snapshot = page.getByRole('dialog', { name: 'PNG snapshot' });
+    const ink = await snapshot.locator('canvas').evaluate(canvas => {
+      const ctx = canvas.getContext('2d');
+      return [...ctx.getImageData(0, 0, 1, 1).data];
+    });
+    assert.deepEqual(ink, [32, 47, 39, 255]);
+    const saving = page.waitForEvent('download');
+    await snapshot.getByRole('button', { name: 'Save PNG' }).click();
+    const image = await saving;
+    assert.equal(image.suggestedFilename(), name + '.png');
+    assert.equal(await image.failure(), null);
+
     const missing = pathToFileURL(path.join(dir, 'missing.yml')).href;
     await page.goto(missing);
     await page.getByText('Could not read missing.yml.', { exact: false }).waitFor();

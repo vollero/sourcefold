@@ -6,7 +6,7 @@ If you enable Chrome’s **Allow access to file URLs** setting, opening a suppor
 
 When you open a web link, Chrome contacts the host you chose using its normal navigation behavior. Sourcefold uses that response and bundles its highlighting code locally. The extension sends no URLs, file contents, browsing records, analytics, or other user data to the developer or third parties. It has no accounts, advertising, tracking, or extension storage.
 
-Preview data lives in the page while it is open. **Copy code** writes source text to the system clipboard when you click it. **Save text** creates a local text file when you click it. You control those copies through your clipboard and filesystem. Chrome manages its own history, cache and downloads according to your browser settings.
+Preview data lives in the page while it is open. **Copy code** writes source text to the system clipboard when you click it. **Save text** creates a local text file when you click it. **Snapshot** renders the selected code lines and filename into a PNG on your device. You control saved images and text copies through your filesystem and clipboard. Chrome manages its own history, cache and downloads according to your browser settings.
 
 Sourcefold uses information from Chrome APIs solely to display source files and support copying and saving them. Its use of this information complies with the Chrome Web Store User Data Policy and its Limited Use requirements.
 
