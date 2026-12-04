@@ -38,6 +38,7 @@ const server = createServer((req, res) => {
 });
 const profile = await mkdtemp(path.join(tmpdir(), 'sourcefold-browser-'));
 let context;
+let page;
 try {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -45,12 +46,19 @@ try {
   const extension = path.resolve('dist/extension');
   context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium', executablePath: process.env.CHROMIUM_PATH,
+    ignoreDefaultArgs: ['--disable-extensions'],
     headless: true, viewport: { width: 1280, height: 800 }, colorScheme: 'light',
     args: ['--disable-extensions-except=' + extension, '--load-extension=' + extension],
   });
-  const page = await context.newPage();
+  page = await context.newPage();
   const errors = [];
   page.on('pageerror', err => errors.push(err.message));
+  page.on('download', item => console.log('Browser download:', item.suggestedFilename()));
+  page.on('response', response => {
+    if (response.request().isNavigationRequest()) {
+      console.log('Navigation:', response.url(), response.headers()['content-type']);
+    }
+  });
   page.setDefaultTimeout(10_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
   await page.goto(origin);
@@ -92,6 +100,18 @@ try {
   assert.equal((await other).suggestedFilename(), 'archive.zip');
   assert.deepEqual(errors, []);
   console.log('Passed browser checks for attachments, navigation, copy, saving, encodings, HTML, and large files.');
+} catch (error) {
+  if (page) {
+    console.error('Fixture page:', page.url(), (await page.content()).slice(0, 1000));
+    const extensions = await context.newPage();
+    await extensions.goto('chrome://extensions');
+    console.error('Extension diagnostics:', await extensions.evaluate(async () => {
+      const items = await chrome.developerPrivate.getExtensionsInfo({});
+      return items.map(({ name, state, installWarnings, manifestErrors, runtimeErrors }) =>
+        ({ name, state, installWarnings, manifestErrors, runtimeErrors }));
+    }));
+  }
+  throw error;
 } finally {
   await context?.close();
   server.close();
