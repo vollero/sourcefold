@@ -4,7 +4,7 @@
   "description": "Open code file links in a syntax-highlighted viewer. Read, copy, or save the source directly in your browser.",
   "minimum_chrome_version": "128",
   "permissions": ["declarativeNetRequestWithHostAccess"],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
   "icons": {
     "16": "icons/16.png",
     "32": "icons/32.png",
@@ -14,9 +14,14 @@
   "declarative_net_request": {
     "rule_resources": [{ "id": "source_files", "enabled": true, "path": "rules.json" }]
   },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "web_accessible_resources": [{ "resources": ["local.html"], "matches": ["file:///*"] }],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; frame-ancestors 'none'; connect-src 'self' file:"
+  },
   "content_scripts": [{
-    "matches": ["http://*/*", "https://*/*"],
-    "js": ["content.js"],
+    "matches": ["http://*/*", "https://*/*", "file:///*"],
+    "js": ["viewer.js", "content.js"],
     "run_at": "document_end"
   }]
 }

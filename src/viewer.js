@@ -1,3 +1,13 @@
+function identifyFile(url) {
+  const segment = url.pathname.split('/').pop();
+  const suffix = /\.([a-z0-9]+)$/i.exec(segment)?.[1].toLowerCase();
+  const language = formats.find(format => format.extensions.includes(suffix));
+  if (!language) return null;
+  let name = segment;
+  try { name = decodeURIComponent(segment); } catch { /* Keep malformed escapes readable. */ }
+  return { name, language };
+}
+
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -60,7 +70,7 @@ async function copySource(text) {
   await navigator.clipboard.writeText(text);
 }
 
-function renderViewer({ name, language }, source) {
+function renderViewer({ name, language }, source, originLabel = location.host) {
   const host = element('div');
   host.id = 'sourcefold-viewer';
   const root = host.attachShadow({ mode: 'open' });
@@ -74,7 +84,7 @@ function renderViewer({ name, language }, source) {
   mark.append(glyph('fold'));
   brand.append(mark, 'Sourcefold');
   const origin = element('div', 'origin');
-  origin.append(glyph('globe'), element('span', '', location.host));
+  origin.append(glyph('globe'), element('span', '', originLabel));
   header.append(brand, origin);
 
   const main = element('main');

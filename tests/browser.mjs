@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import { verifyLocalFiles } from './local-files.mjs';
 
 const sample = await readFile(new URL('fixtures/word_count.py', import.meta.url), 'utf8');
 const sources = {
@@ -122,6 +123,7 @@ try {
   const other = page.waitForEvent('download');
   await page.getByText('Archive').click();
   assert.equal((await other).suggestedFilename(), 'archive.zip');
+  await verifyLocalFiles(context, id);
   assert.deepEqual(errors, []);
   console.log('Passed browser checks for attachments, navigation, copy, saving, encodings, HTML, and large files.');
 } catch (error) {
