@@ -6,10 +6,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { verifyLocalFiles } from './local-files.mjs';
+import { readingSample, verifyReadingControls } from './reading-controls.mjs';
 
 const sample = await readFile(new URL('fixtures/word_count.py', import.meta.url), 'utf8');
 const sources = {
   '/word_count.py': ['text/x-python', sample],
+  '/wrap.py': ['text/plain; charset=utf-8', readingSample],
   '/file.CPP': ['application/octet-stream', '#include <string>\nint main() { return 0; }\n'],
   '/settings.yaml': ['text/plain; charset=utf-8', 'title: "café <example>"\nenabled: true\n'],
   '/unsafe.c': ['text/plain', '/* <img src=x onerror=alert(1)> */\nint x = 1;\n'],
@@ -153,6 +155,7 @@ try {
   assert.equal(download.suggestedFilename(), 'word_count.py');
   assert.equal(await readFile(await download.path(), 'utf8'), sample);
   assert.equal(requests.get('/word_count.py'), 1);
+  await verifyReadingControls(page, origin + '/wrap.py');
 
   for (const filename of ['/settings.yaml', '/unsafe.c', '/latin.c', '/large.py', '/blank.py']) {
     await page.goto(origin + filename);
@@ -160,6 +163,8 @@ try {
     assert.equal(await page.locator('code').textContent(), sources[filename][1].toString('latin1'));
     if (filename === '/large.py') {
       await page.getByText('Plain text preview').waitFor();
+      await page.getByRole('checkbox', { name: 'Wrap lines' }).check();
+      assert.equal(await page.locator('.line-number').count(), 0);
       await page.getByRole('button', { name: 'Snapshot' }).click();
       assert.equal(await snapshot.getByLabel('To line').inputValue(), '40');
       await snapshot.getByLabel('To line').fill('13000');

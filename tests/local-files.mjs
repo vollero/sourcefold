@@ -49,6 +49,10 @@ export async function verifyLocalFiles(context, id) {
     assert.equal(page.url(), viewer + url);
     assert.equal(await page.locator('code').textContent(), yaml);
     assert.ok(await page.locator('.token').count() > 0);
+    await page.getByRole('checkbox', { name: 'Wrap lines' }).check();
+    await page.getByLabel('Font size').selectOption('18px');
+    await page.getByLabel('Viewer zoom').selectOption('125%');
+    assert.equal(await page.locator('code').textContent(), yaml);
     await page.getByRole('button', { name: 'Copy code' }).click();
     await page.getByRole('button', { name: 'Copied' }).waitFor();
 

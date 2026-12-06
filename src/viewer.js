@@ -54,6 +54,65 @@ function appendTokens(parent, tokens) {
   }
 }
 
+function addLineNumbers(code, lines) {
+  let number = 0;
+  function marker() {
+    const node = element('span', 'line-number');
+    node.dataset.line = ++number;
+    node.setAttribute('aria-hidden', 'true');
+    return node;
+  }
+  // An empty marker follows each hard break. The browser positions it alongside
+  // the first visual row, even inside a highlighted token spanning several lines.
+  code.prepend(marker());
+  const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node && number < lines) {
+    const next = walker.nextNode();
+    const value = node.data;
+    let newline = value.indexOf('\n');
+    if (newline >= 0) {
+      const fragment = document.createDocumentFragment();
+      let start = 0;
+      while (newline >= 0 && number < lines) {
+        fragment.append(value.slice(start, newline + 1), marker());
+        start = newline + 1;
+        newline = value.indexOf('\n', start);
+      }
+      if (start < value.length) fragment.append(value.slice(start));
+      node.replaceWith(fragment);
+    }
+    node = next;
+  }
+}
+
+function readingControls(host, pre) {
+  const controls = element('div', 'reading-controls');
+  controls.setAttribute('role', 'group');
+  controls.setAttribute('aria-label', 'Reading settings');
+  const wrapLabel = element('label');
+  const wrap = element('input');
+  wrap.type = 'checkbox';
+  wrapLabel.append(wrap, 'Wrap lines');
+  wrap.addEventListener('change', () => pre.classList.toggle('wrapped', wrap.checked));
+  controls.append(wrapLabel);
+
+  function addSelect(label, choices, initial, apply) {
+    const field = element('label', '', label);
+    const select = element('select');
+    for (const choice of choices) select.append(element('option', '', choice));
+    select.value = initial;
+    select.addEventListener('change', () => apply(select.value));
+    field.append(select);
+    controls.append(field);
+  }
+  addSelect('Font size', ['Auto', '10px', '12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'], 'Auto',
+    value => pre.style.fontSize = value === 'Auto' ? '' : value);
+  addSelect('Viewer zoom', ['50%', '75%', '90%', '100%', '110%', '125%', '150%', '175%', '200%'], '100%',
+    value => host.style.setProperty('--viewer-zoom', parseInt(value, 10) / 100));
+  return controls;
+}
+
 async function copySource(text) {
   // The trusted click can copy immediately, including on HTTP and sandboxed raw-file hosts.
   let handled = false;
@@ -126,20 +185,12 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
   const panel = element('section', 'panel');
   panel.setAttribute('aria-label', name + ' source code');
   panel.tabIndex = 0;
-  const sheetBody = element('div', 'listing');
-  if (lines <= 10_000) {
-    const gutter = element('pre', 'gutter');
-    gutter.setAttribute('aria-hidden', 'true');
-    gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
-    sheetBody.append(gutter);
-  }
   const pre = element('pre', 'source');
   const code = element('code');
   code.textContent = source;
   pre.append(code);
-  sheetBody.append(pre);
-  panel.append(sheetBody);
-  main.append(summary, status, panel);
+  panel.append(pre);
+  main.append(summary, status, readingControls(host, pre), panel);
   root.append(header, main);
   document.title = name + ' · Sourcefold';
   document.body.style.margin = '0';
@@ -189,5 +240,10 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
     } catch {
       meta.append(element('span', '', 'Plain text preview'));
     }
+  }
+  if (lines > 0 && lines <= 10_000) {
+    pre.classList.add('numbered');
+    pre.style.setProperty('--number-width', String(lines).length + 'ch');
+    addLineNumbers(code, lines);
   }
 }
