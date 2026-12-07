@@ -22,3 +22,45 @@ jobs:
           path: |
             dist/sourcefold-*.zip
             local/store/viewer-1280x800.png
+  release:
+    needs: chromium
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: sourcefold-store-files
+          path: tested
+      - name: Publish the tested extension
+        working-directory: tested/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(unzip -p sourcefold-*.zip manifest.json | jq -er .version)
+          [[ "$TAG" == "v$version" ]] || { echo "Tag $TAG differs from packaged version $version"; exit 1; }
+          asset="sourcefold-$version.zip"
+          digest="sha256:$(sha256sum "$asset" | cut -d' ' -f1)"
+
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --draft --title "Sourcefold $version" --notes-from-tag
+          fi
+          id=$(gh release view "$TAG" --json databaseId --jq '.databaseId')
+          assets="repos/$GH_REPO/releases/$id/assets"
+          if ! gh api "$assets" | jq -e --arg name "$asset" 'any(.[]; .name == $name)' >/dev/null; then
+            gh release upload "$TAG" "$asset"
+          fi
+          gh api "$assets" | jq -e --arg name "$asset" --arg digest "$digest" 'any(.[]; .name == $name and .digest == $digest)'
+          if [[ $(gh release view "$TAG" --json isDraft --jq '.isDraft') == true ]]; then
+            gh release edit "$TAG" --draft=false
+          fi

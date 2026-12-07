@@ -40,5 +40,6 @@ The viewer follows the system light or dark theme. Files over 160,000 UTF-16 cod
 - `npm run package` builds the extension and produces `dist/sourcefold-0.5.0.zip` using Python 3.
 - For a real-browser check, run `npx playwright-core install chromium`, then `npm run build` and `npm run test:browser`. Linux CI installs browser system dependencies as well. The test saves a 1280 × 800 screenshot of the running viewer.
 - To add a language, update `src/formats.mjs`, its bundled Prism grammar dependencies, and the MIME rules where necessary.
+- To publish a GitHub Release, push an annotated tag matching the package version (for example, `v0.5.0`). After the Chromium checks pass, the release uses the tag annotation as its notes and attaches the tested ZIP.
 
 Highlighting uses [Prism](https://prismjs.com/) bundled with the extension. Sourcefold processes filenames and source text on the device. [Privacy policy](PRIVACY.md)

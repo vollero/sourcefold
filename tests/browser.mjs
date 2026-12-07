@@ -27,9 +27,11 @@ const sources = {
   '/archive.zip': ['application/zip', 'fixture archive'],
 };
 const requests = new Map();
+let imageReferrer;
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   requests.set(url.pathname, (requests.get(url.pathname) || 0) + 1);
+  if (url.pathname === '/diagram.png') imageReferrer = req.headers.referer || '';
   if (url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a download href="/README.MD?raw=1">Markdown attachment</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
@@ -132,10 +134,11 @@ try {
   assert.equal(await article.getByRole('link', { name: 'notes' }).getAttribute('href'), origin + '/notes.md');
   assert.equal(await article.locator('img').getAttribute('src'), null);
   assert.equal(requests.get('/diagram.png'), undefined);
-  const loadingImage = page.waitForRequest(origin + '/diagram.png');
+  const loadingImage = page.waitForResponse(origin + '/diagram.png');
   await page.getByLabel('Show images').check();
   await article.getByRole('img', { name: 'Diagram' }).scrollIntoViewIfNeeded();
-  assert.equal((await loadingImage).headers().referer, undefined);
+  await loadingImage;
+  assert.equal(imageReferrer, '');
   await page.getByLabel('Font size').selectOption('18px');
   assert.equal(await article.evaluate(el => getComputedStyle(el).fontSize), '18px');
   await page.getByRole('button', { name: 'Snapshot' }).click();
