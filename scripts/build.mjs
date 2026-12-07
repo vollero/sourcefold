@@ -10,6 +10,9 @@ const manifest = JSON.parse(await read('src/manifest.json'));
 manifest.version = JSON.parse(await read('package.json')).version;
 const components = ['core', 'markup', 'clike', ...formats.map(format => format.id)];
 const grammars = await Promise.all(components.map(id => read('node_modules/prismjs/components/prism-' + id + '.js')));
+const markdownBundle = await read('node_modules/markdown-it/dist/browser/markdown-it.umd.min.js');
+const markdownLicenses = ['markdown-it/LICENSE', 'mdurl/LICENSE', 'entities/LICENSE', 'linkify-it/LICENSE',
+  'uc.micro/LICENSE.txt', 'punycode.js/LICENSE-MIT.txt'];
 const viewer = [
   'const formats = ' + JSON.stringify(formats) + ';',
   'const viewerCSS = ' + JSON.stringify(await read('src/viewer.css')) + ';',
@@ -18,7 +21,13 @@ const viewer = [
   ...grammars,
   'return Prism;',
   '}',
+  'function loadMarkdownParser() {',
+  'const module = { exports: {} }, exports = module.exports;',
+  markdownBundle.replace(/^\/\/# sourceMappingURL=.*$/m, ''),
+  'return module.exports({ html: false });',
+  '}',
   await read('src/viewer.js'),
+  await read('src/markdown.js'),
   await read('src/snapshot.js'),
 ].join('\n');
 await Promise.all([
@@ -33,5 +42,7 @@ await Promise.all([
     recursive: true, filter: path => !path.endsWith('.svg'),
   }),
   writeFile(new URL('Prism-LICENSE.txt', out), await read('node_modules/prismjs/LICENSE')),
+  writeFile(new URL('Markdown-LICENSES.txt', out), (await Promise.all(markdownLicenses.map(async path =>
+    path.split('/')[0] + '\n\n' + await read('node_modules/' + path)))).join('\n\n')),
 ]);
 console.log('Built Sourcefold ' + manifest.version + ' in dist/extension');

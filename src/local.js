@@ -22,7 +22,7 @@ async function openLocalFile() {
   const request = new XMLHttpRequest();
   request.open('GET', url.href);
   request.overrideMimeType('text/plain; charset=utf-8');
-  request.onload = () => renderViewer(file, request.responseText, 'Local file');
+  request.onload = () => renderViewer(file, request.responseText, 'Local file', url.href);
   request.onerror = () => {
     status.textContent = 'Could not read ' + file.name + '. Check that the file exists and Chrome can open it.';
   };

@@ -16,6 +16,7 @@ const sources = {
   '/file.CPP': ['application/octet-stream', '#include <string>\nint main() { return 0; }\n'],
   '/settings.yaml': ['text/plain; charset=utf-8', 'title: "café <example>"\nenabled: true\n'],
   '/README.MD': ['text/markdown; charset=utf-8', markdown],
+  '/diagram.png': ['image/png', await readFile(new URL('../icons/16.png', import.meta.url))],
   '/repo/README.md': ['text/html', '<h1>Repository Markdown page</h1>'],
   '/unsafe.c': ['text/plain', '/* <img src=x onerror=alert(1)> */\nint x = 1;\n'],
   '/latin.c': ['text/plain; charset=iso-8859-1', Buffer.from('/* café */\n', 'latin1')],
@@ -104,6 +105,7 @@ try {
   assert.equal(await page.locator('code').textContent(), sources['/file.CPP'][1]);
   assert.ok(await page.locator('.token.keyword').count());
   assert.equal(requests.get('/file.CPP'), 1);
+  assert.equal(await page.getByRole('button', { name: 'Preview', exact: true }).count(), 0);
 
   await page.goto(origin);
   await page.getByRole('link', { name: 'Markdown attachment' }).click();
@@ -115,8 +117,37 @@ try {
   assert.equal(requests.get('/diagram.png'), undefined);
   await page.getByRole('checkbox', { name: 'Wrap lines' }).check();
   assert.equal(await page.locator('code').textContent(), markdown);
+  const previewButton = page.getByRole('button', { name: 'Preview', exact: true });
+  const sourceButton = page.getByRole('button', { name: 'Source', exact: true });
+  assert.equal(await sourceButton.getAttribute('aria-pressed'), 'true');
+  await previewButton.click();
+  const article = page.getByRole('article', { name: 'Markdown preview' });
+  await article.getByRole('heading', { name: 'Guide' }).waitFor();
+  assert.equal(await article.locator('strong').textContent(), 'café');
+  assert.equal(await article.getByRole('listitem').count(), 2);
+  assert.equal(await article.getByRole('cell', { name: 'Reading' }).count(), 1);
+  assert.equal(await article.locator('blockquote').textContent(), 'Read this first.');
+  assert.equal(await article.locator('b').count(), 0);
+  assert.equal(await article.locator('pre .token.keyword').first().textContent(), 'def');
+  assert.equal(await article.getByRole('link', { name: 'notes' }).getAttribute('href'), origin + '/notes.md');
+  assert.equal(await article.locator('img').getAttribute('src'), null);
+  assert.equal(requests.get('/diagram.png'), undefined);
+  const loadingImage = page.waitForRequest(origin + '/diagram.png');
+  await page.getByLabel('Show images').check();
+  await article.getByRole('img', { name: 'Diagram' }).scrollIntoViewIfNeeded();
+  assert.equal((await loadingImage).headers().referer, undefined);
+  await page.getByLabel('Font size').selectOption('18px');
+  assert.equal(await article.evaluate(el => getComputedStyle(el).fontSize), '18px');
+  await page.getByRole('button', { name: 'Snapshot' }).click();
+  await page.getByRole('dialog').getByRole('img').waitFor();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Copy code' }).click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), markdown);
+  await sourceButton.click();
+  assert.equal(await article.isVisible(), false);
+  assert.equal(await page.locator('.source code').textContent(), markdown);
+  await previewButton.click();
+  assert.equal(await article.isVisible(), true);
   assert.equal(requests.get('/README.MD'), 1);
   await page.goto(origin + '/repo/README.md');
   await page.getByRole('heading', { name: 'Repository Markdown page' }).waitFor();

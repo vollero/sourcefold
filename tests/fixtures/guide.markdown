@@ -12,3 +12,14 @@ def hello():
 ```
 
 ![Diagram](diagram.png)
+
+> Read this first.
+
+- Switch to Preview.
+- Return to Source.
+
+| Mode | Purpose |
+| --- | --- |
+| Preview | Reading |
+
+Embedded <b>HTML</b> stays visible as text.

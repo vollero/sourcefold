@@ -10,6 +10,7 @@
   font: 15px/1.5 "Inter", system-ui, sans-serif; text-align: left;
 }
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 header {
   height: 66px; padding: 0 clamp(12px, 5cqi, 88px); border-bottom: 1px solid var(--line);
   display: flex; align-items: center; justify-content: space-between; gap: 20px;
@@ -46,13 +47,13 @@ button:hover { filter: brightness(.94); }
   --code-pad: 24px; --rail-pad: 14px; --rail-min: 54px;
   --rail-width: max(var(--rail-min), calc(var(--number-width) + 2 * var(--rail-pad) + 1px));
   position: relative; margin: 0; width: max-content; min-width: 100%; padding: 23px var(--code-pad);
-  font: 14px/1.68 "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; tab-size: 4;
+  font: var(--reading-font-size, 14px)/1.68 "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace; tab-size: 4;
 }
 .source.numbered {
   padding-left: calc(var(--rail-width) + var(--code-pad));
   background: linear-gradient(to right, var(--rail) calc(var(--rail-width) - 1px), var(--line) 0 var(--rail-width), transparent 0);
 }
-.source.wrapped { width: 100%; white-space: break-spaces; overflow-wrap: anywhere; }
+.wrapped .source { width: 100%; white-space: break-spaces; overflow-wrap: anywhere; }
 code { font: inherit; }
 .line-number { position: absolute; left: 0; width: var(--rail-width); padding-right: var(--rail-pad); color: var(--number); text-align: right; font-style: normal; font-weight: normal; pointer-events: none; user-select: none; }
 .line-number::before { content: attr(data-line); }
@@ -70,7 +71,7 @@ code { font: inherit; }
 @container (max-width: 620px) {
   header { height: 54px; }
   .summary { flex-direction: column; align-items: flex-start; gap: 15px; }
-  .source { --code-pad: 16px; --rail-min: 39px; --rail-pad: 9px; font-size: 13px; padding-block: 16px; }
+  .source { --code-pad: 16px; --rail-min: 39px; --rail-pad: 9px; font-size: var(--reading-font-size, 13px); padding-block: 16px; }
   .reading-controls { column-gap: 14px; }
 }
 @media (prefers-color-scheme: dark) {
@@ -97,3 +98,29 @@ code { font: inherit; }
 .snapshot-status { margin: 10px 0; }
 .snapshot .actions { justify-content: flex-end; }
 .snapshot button:disabled { opacity: .5; cursor: default; }
+
+.view-modes { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: var(--rail); }
+.view-modes button { min-height: 28px; padding: 3px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--sub); }
+.view-modes button[aria-pressed="true"] { background: var(--accent); color: var(--accentText); }
+.markdown-document { max-width: 82ch; margin: auto; padding: clamp(18px, 4cqi, 50px); font-size: var(--reading-font-size, 16px); line-height: 1.65; overflow-wrap: anywhere; }
+.markdown-document > :first-child { margin-top: 0; }
+.markdown-document > :last-child { margin-bottom: 0; }
+.markdown-document :is(h1,h2,h3,h4,h5,h6) { margin: 1.5em 0 .45em; line-height: 1.25; letter-spacing: -.025em; }
+.markdown-document h1 { font-family: inherit; font-size: 2em; }
+.markdown-document h2 { font-size: 1.5em; }
+.markdown-document :is(h1,h2) { border-bottom: 1px solid var(--line); padding-bottom: .28em; }
+.markdown-document :is(p,ul,ol,blockquote,pre,table) { margin: 0 0 1em; }
+.markdown-document :is(ul,ol) { padding-inline-start: 1.7em; }
+.markdown-document li > :is(ul,ol) { margin-bottom: 0; }
+.markdown-document blockquote { color: var(--sub); border-inline-start: 3px solid var(--line); padding-inline-start: 1em; }
+.markdown-document a { color: var(--accent); text-underline-offset: .15em; }
+.markdown-document code { font: .9em/1.5 "IBM Plex Mono", Consolas, monospace; }
+.markdown-document :not(pre) > code { background: var(--rail); padding: .12em .3em; border-radius: 3px; }
+.markdown-document pre { padding: .9em 1em; border-radius: 6px; background: var(--rail); overflow: auto; tab-size: 4; }
+.wrapped .markdown-document pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.markdown-document table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
+.markdown-document :is(th,td) { text-align: left; padding: .35em .75em; border: 1px solid var(--line); }
+.markdown-document th { background: var(--rail); }
+.markdown-document hr { border: 0; border-top: 1px solid var(--line); }
+.markdown-document img { max-width: 100%; height: auto; }
+.image-label { color: var(--sub); font-style: italic; }

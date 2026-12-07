@@ -54,6 +54,12 @@ function appendTokens(parent, tokens) {
   }
 }
 
+function fenceFormat(info) {
+  const name = info.trim().split(/\s+/, 1)[0].toLowerCase();
+  return formats.find(({ id, label, extensions }) =>
+    id === name || label.toLowerCase() === name || extensions.includes(name));
+}
+
 // Prism normally highlights fenced code when generating HTML. Keep it in the
 // token tree so copy, line numbering, and snapshots all use the same source.
 function highlightMarkdownFences(prism, tokens) {
@@ -62,9 +68,7 @@ function highlightMarkdownFences(prism, tokens) {
     const info = token.content.find(part => part.type === 'code-language');
     const block = token.content.find(part => part.type === 'code-block');
     if (!info || !block) continue;
-    const name = info.content.trim().split(/\s+/, 1)[0].toLowerCase();
-    const format = formats.find(({ id, label, extensions }) =>
-      id === name || label.toLowerCase() === name || extensions.includes(name));
+    const format = fenceFormat(info.content);
     if (format) block.content = prism.tokenize(block.content, prism.languages[format.id]);
   }
 }
@@ -101,7 +105,7 @@ function addLineNumbers(code, lines) {
   }
 }
 
-function readingControls(host, pre) {
+function readingControls(host, panel) {
   const controls = element('div', 'reading-controls');
   controls.setAttribute('role', 'group');
   controls.setAttribute('aria-label', 'Reading settings');
@@ -109,7 +113,7 @@ function readingControls(host, pre) {
   const wrap = element('input');
   wrap.type = 'checkbox';
   wrapLabel.append(wrap, 'Wrap lines');
-  wrap.addEventListener('change', () => pre.classList.toggle('wrapped', wrap.checked));
+  wrap.addEventListener('change', () => panel.classList.toggle('wrapped', wrap.checked));
   controls.append(wrapLabel);
 
   function addSelect(label, choices, initial, apply) {
@@ -122,7 +126,7 @@ function readingControls(host, pre) {
     controls.append(field);
   }
   addSelect('Font size', ['Auto', '10px', '12px', '14px', '16px', '18px', '20px', '24px', '28px', '32px'], 'Auto',
-    value => pre.style.fontSize = value === 'Auto' ? '' : value);
+    value => panel.style.setProperty('--reading-font-size', value === 'Auto' ? '' : value));
   addSelect('Viewer zoom', ['50%', '75%', '90%', '100%', '110%', '125%', '150%', '175%', '200%'], '100%',
     value => host.style.setProperty('--viewer-zoom', parseInt(value, 10) / 100));
   return controls;
@@ -154,7 +158,7 @@ function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(blobURL), 30_000);
 }
 
-function renderViewer({ name, language }, source, originLabel = location.host) {
+function renderViewer({ name, language }, source, originLabel = location.host, sourceURL = location.href) {
   const host = element('div');
   host.id = 'sourcefold-viewer';
   const root = host.attachShadow({ mode: 'open' });
@@ -205,7 +209,12 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
   code.textContent = source;
   pre.append(code);
   panel.append(pre);
-  main.append(summary, status, readingControls(host, pre), panel);
+  const controls = readingControls(host, panel);
+  let prism;
+  if (language.id === 'markdown') {
+    addMarkdownViews(controls, panel, pre, source, sourceURL, () => prism);
+  }
+  main.append(summary, status, controls, panel);
   root.append(header, main);
   document.title = name + ' · Sourcefold';
   document.body.style.margin = '0';
@@ -247,7 +256,7 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
 
   if (highlighting && source) {
     try {
-      const prism = loadPrism();
+      prism = loadPrism();
       const tokens = prism.tokenize(source, prism.languages[language.id]);
       if (language.id === 'markdown') highlightMarkdownFences(prism, tokens);
       const fragment = document.createDocumentFragment();

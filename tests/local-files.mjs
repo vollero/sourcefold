@@ -80,6 +80,11 @@ export async function verifyLocalFiles(context, id) {
     await page.getByRole('heading', { name: 'guide.markdown' }).waitFor();
     assert.equal(page.url(), viewer + markdown.href);
     assert.equal(await page.locator('code .token.title').textContent(), '# Guide');
+    await page.getByRole('button', { name: 'Preview', exact: true }).click();
+    const article = page.getByRole('article', { name: 'Markdown preview' });
+    await article.getByRole('heading', { name: 'Guide' }).waitFor();
+    assert.equal(await article.getByRole('link', { name: 'notes' }).getAttribute('href'), new URL('notes.md', markdown).href);
+    assert.equal(await article.locator('img').getAttribute('data-src'), new URL('diagram.png', markdown).href);
 
     const missing = pathToFileURL(path.join(dir, 'missing.yml')).href;
     await page.goto(missing);
