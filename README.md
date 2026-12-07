@@ -1,12 +1,14 @@
 # Sourcefold
 
-Sourcefold opens direct links to source files in a read-only Chrome viewer. Follow a link to a C, C++, Python, YAML, JavaScript, TypeScript, JSON, CSS, shell or TOML file to see syntax highlighting and line numbers. **Copy code** copies the entire displayed file. **Save text** writes a UTF-8 copy with the displayed filename.
+Sourcefold opens direct links to source files in a read-only Chrome viewer. Follow a link to a C, C++, Python, YAML, JavaScript, TypeScript, JSON, CSS, shell, TOML or Markdown file to see syntax highlighting and line numbers. **Copy code** copies the entire displayed file. **Save text** writes a UTF-8 copy with the displayed filename.
 
 ## Try it
 
 1. Install Node.js 22 or later, then run `npm ci` and `npm run build` in this checkout.
 2. Open `chrome://extensions` in Chrome 128 or later. Enable **Developer mode**, choose **Load unpacked**, and select `dist/extension/`.
 3. Open the [example Python file](https://raw.githubusercontent.com/vollero/sourcefold/main/tests/fixtures/word_count.py). Use **Copy code** and paste into a text editor.
+
+To try Markdown, open the [raw Sourcefold README](https://raw.githubusercontent.com/vollero/sourcefold/main/README.md) or a local `.md` file. The viewer shows the Markdown source, including headings, emphasis, links, and code. Backtick fences labelled with a supported language use that language's highlighting.
 
 ## Adjust the viewer
 
@@ -35,7 +37,7 @@ The viewer follows the system light or dark theme. Files over 160,000 UTF-16 cod
 ## Development
 
 - `npm test` checks the file-matching rules.
-- `npm run package` builds the extension and produces `dist/sourcefold-0.3.0.zip` using Python 3.
+- `npm run package` builds the extension and produces `dist/sourcefold-0.4.0.zip` using Python 3.
 - For a real-browser check, run `npx playwright-core install chromium`, then `npm run build` and `npm run test:browser`. Linux CI installs browser system dependencies as well. The test saves a 1280 × 800 screenshot of the running viewer.
 - To add a language, update `src/formats.mjs`, its bundled Prism grammar dependencies, and the MIME rules where necessary.
 

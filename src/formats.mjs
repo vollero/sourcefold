@@ -9,4 +9,5 @@ export const formats = [
   { id: 'css', label: 'CSS', extensions: ['css'] },
   { id: 'bash', label: 'Shell', extensions: ['sh', 'bash'] },
   { id: 'toml', label: 'TOML', extensions: ['toml'] },
+  { id: 'markdown', label: 'Markdown', extensions: ['md', 'markdown', 'mdown', 'mkd', 'mkdn', 'mdwn'] },
 ];

@@ -75,6 +75,12 @@ export async function verifyLocalFiles(context, id) {
     assert.equal(image.suggestedFilename(), name + '.png');
     assert.equal(await image.failure(), null);
 
+    const markdown = new URL('fixtures/guide.markdown', import.meta.url);
+    await page.goto(markdown.href);
+    await page.getByRole('heading', { name: 'guide.markdown' }).waitFor();
+    assert.equal(page.url(), viewer + markdown.href);
+    assert.equal(await page.locator('code .token.title').textContent(), '# Guide');
+
     const missing = pathToFileURL(path.join(dir, 'missing.yml')).href;
     await page.goto(missing);
     await page.getByText('Could not read missing.yml.', { exact: false }).waitFor();

@@ -30,7 +30,8 @@ test('preserves explicit plain-text encodings; HTML and media keep browser behav
   for (const mime of ['text/html', 'application/xhtml+xml', 'application/pdf', 'video/mp2t', 'image/png']) {
     assert.ok(!patterns.some(pattern => pattern.test(mime)), mime);
   }
-  for (const mime of ['text/x-python', 'text/javascript', 'application/octet-stream', 'application/json']) {
+  for (const mime of ['text/x-python', 'text/javascript', 'application/octet-stream', 'application/json',
+    'text/markdown; charset=utf-8', 'text/x-markdown', 'application/markdown', 'application/x-markdown']) {
     assert.ok(patterns.some(pattern => pattern.test(mime)), mime);
   }
 });

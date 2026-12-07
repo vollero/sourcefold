@@ -9,11 +9,14 @@ import { verifyLocalFiles } from './local-files.mjs';
 import { readingSample, verifyReadingControls } from './reading-controls.mjs';
 
 const sample = await readFile(new URL('fixtures/word_count.py', import.meta.url), 'utf8');
+const markdown = await readFile(new URL('fixtures/guide.markdown', import.meta.url), 'utf8');
 const sources = {
   '/word_count.py': ['text/x-python', sample],
   '/wrap.py': ['text/plain; charset=utf-8', readingSample],
   '/file.CPP': ['application/octet-stream', '#include <string>\nint main() { return 0; }\n'],
   '/settings.yaml': ['text/plain; charset=utf-8', 'title: "café <example>"\nenabled: true\n'],
+  '/README.MD': ['text/markdown; charset=utf-8', markdown],
+  '/repo/README.md': ['text/html', '<h1>Repository Markdown page</h1>'],
   '/unsafe.c': ['text/plain', '/* <img src=x onerror=alert(1)> */\nint x = 1;\n'],
   '/latin.c': ['text/plain; charset=iso-8859-1', Buffer.from('/* café */\n', 'latin1')],
   '/large.py': ['text/plain', '# many lines\n'.repeat(13_000)],
@@ -28,12 +31,12 @@ const server = createServer((req, res) => {
   requests.set(url.pathname, (requests.get(url.pathname) || 0) + 1);
   if (url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
+    return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a download href="/README.MD?raw=1">Markdown attachment</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
   }
   const fixture = sources[url.pathname];
   if (!fixture) { res.writeHead(404); return res.end(); }
   const headers = { 'Content-Type': fixture[0], 'Cache-Control': 'no-store' };
-  if (['/word_count.py', '/file.CPP', '/archive.zip'].includes(url.pathname)) {
+  if (['/word_count.py', '/file.CPP', '/README.MD', '/archive.zip'].includes(url.pathname)) {
     headers['Content-Disposition'] = 'attachment; filename="' + url.pathname.slice(1) + '"';
   }
   if (url.pathname === '/settings.yaml') {
@@ -101,6 +104,23 @@ try {
   assert.equal(await page.locator('code').textContent(), sources['/file.CPP'][1]);
   assert.ok(await page.locator('.token.keyword').count());
   assert.equal(requests.get('/file.CPP'), 1);
+
+  await page.goto(origin);
+  await page.getByRole('link', { name: 'Markdown attachment' }).click();
+  await page.getByRole('heading', { name: 'README.MD' }).waitFor();
+  await page.getByText('Markdown', { exact: true }).waitFor();
+  assert.equal(await page.locator('code .token.title').textContent(), '# Guide');
+  assert.equal(await page.locator('code .token.code-block .token.keyword').first().textContent(), 'def');
+  assert.equal(await page.locator('code img, code a').count(), 0);
+  assert.equal(requests.get('/diagram.png'), undefined);
+  await page.getByRole('checkbox', { name: 'Wrap lines' }).check();
+  assert.equal(await page.locator('code').textContent(), markdown);
+  await page.getByRole('button', { name: 'Copy code' }).click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), markdown);
+  assert.equal(requests.get('/README.MD'), 1);
+  await page.goto(origin + '/repo/README.md');
+  await page.getByRole('heading', { name: 'Repository Markdown page' }).waitFor();
+  assert.equal(await page.locator('#sourcefold-viewer').count(), 0);
 
   await page.goto(origin + '/word_count.py');
   await page.getByRole('heading', { name: 'word_count.py' }).waitFor();

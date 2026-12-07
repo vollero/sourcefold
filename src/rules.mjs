@@ -10,11 +10,12 @@ export function createRules() {
   // Code-hosting pages and binary media sometimes end in a source suffix (e.g. .ts).
   const sourceMedia = { header: contentType, values: [
     'text/plain*', 'text/x-*', 'text/javascript*', 'text/css*', 'text/yaml*',
-    'text/typescript*', 'application/octet-stream*', 'binary/octet-stream*',
+    'text/typescript*', 'text/markdown*', 'application/octet-stream*', 'binary/octet-stream*',
     'application/x-download*', 'application/force-download*', 'application/x-python*',
     'application/javascript*', 'application/x-javascript*', 'application/typescript*',
     'application/json*', 'application/*+json*', 'application/yaml*', 'application/x-yaml*',
     'application/toml*', 'application/x-sh*', 'application/x-shellscript*',
+    'application/markdown*', 'application/x-markdown*',
   ] };
   // Each compiled expression must fit Chrome's per-rule RE2 memory limit.
   return formats.flatMap(({ extensions }, index) => {

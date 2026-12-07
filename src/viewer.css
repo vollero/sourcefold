@@ -64,6 +64,9 @@ code { font: inherit; }
 .token.number, .token.boolean, .token.constant, .token.symbol { color: #93532b; }
 .token.property, .token.key, .token.attr-name, .token.variable { color: #814332; }
 .token.operator, .token.punctuation { color: var(--sub); }
+.token.bold { font-weight: bold; }
+.token.italic { font-style: italic; }
+.token.url .token.url, .token.code-language { color: var(--accent); }
 @container (max-width: 620px) {
   header { height: 54px; }
   .summary { flex-direction: column; align-items: flex-start; gap: 15px; }

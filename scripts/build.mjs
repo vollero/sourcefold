@@ -8,7 +8,7 @@ await mkdir(out, { recursive: true });
 
 const manifest = JSON.parse(await read('src/manifest.json'));
 manifest.version = JSON.parse(await read('package.json')).version;
-const components = ['core', 'clike', ...formats.map(format => format.id)];
+const components = ['core', 'markup', 'clike', ...formats.map(format => format.id)];
 const grammars = await Promise.all(components.map(id => read('node_modules/prismjs/components/prism-' + id + '.js')));
 const viewer = [
   'const formats = ' + JSON.stringify(formats) + ';',

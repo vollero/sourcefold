@@ -54,6 +54,21 @@ function appendTokens(parent, tokens) {
   }
 }
 
+// Prism normally highlights fenced code when generating HTML. Keep it in the
+// token tree so copy, line numbering, and snapshots all use the same source.
+function highlightMarkdownFences(prism, tokens) {
+  for (const token of tokens) {
+    if (token.type !== 'code' || !Array.isArray(token.content)) continue;
+    const info = token.content.find(part => part.type === 'code-language');
+    const block = token.content.find(part => part.type === 'code-block');
+    if (!info || !block) continue;
+    const name = info.content.trim().split(/\s+/, 1)[0].toLowerCase();
+    const format = formats.find(({ id, label, extensions }) =>
+      id === name || label.toLowerCase() === name || extensions.includes(name));
+    if (format) block.content = prism.tokenize(block.content, prism.languages[format.id]);
+  }
+}
+
 function addLineNumbers(code, lines) {
   let number = 0;
   function marker() {
@@ -234,6 +249,7 @@ function renderViewer({ name, language }, source, originLabel = location.host) {
     try {
       const prism = loadPrism();
       const tokens = prism.tokenize(source, prism.languages[language.id]);
+      if (language.id === 'markdown') highlightMarkdownFences(prism, tokens);
       const fragment = document.createDocumentFragment();
       appendTokens(fragment, tokens);
       code.replaceChildren(fragment);
