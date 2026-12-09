@@ -1,6 +1,10 @@
+function fileExtension(url) {
+  return /\.([a-z0-9-]+)$/i.exec(url.pathname.split('/').pop())?.[1].toLowerCase();
+}
+
 function identifyFile(url) {
   const segment = url.pathname.split('/').pop();
-  const suffix = /\.([a-z0-9]+)$/i.exec(segment)?.[1].toLowerCase();
+  const suffix = fileExtension(url);
   const language = formats.find(format => format.extensions.includes(suffix));
   if (!language) return null;
   let name = segment;

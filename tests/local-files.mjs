@@ -86,12 +86,30 @@ export async function verifyLocalFiles(context, id) {
     assert.equal(await article.getByRole('link', { name: 'notes' }).getAttribute('href'), new URL('notes.md', markdown).href);
     assert.equal(await article.locator('img').getAttribute('data-src'), new URL('diagram.png', markdown).href);
 
+    const configPath = path.join(dir, 'build.tfvars');
+    await writeFile(configPath, 'project = "demo"\n');
+    await page.goto(pathToFileURL(configPath).href);
+    await page.getByRole('heading', { name: 'build.tfvars' }).waitFor();
+    assert.equal(await page.locator('.language').textContent(), 'HCL');
+
+    const romPath = path.join(dir, 'chip.ROM');
+    await writeFile(romPath, Buffer.from([0, 255, 13, 10]));
+    const rom = pathToFileURL(romPath).href;
+    await page.goto(rom);
+    await page.getByRole('heading', { name: 'chip.ROM' }).waitFor();
+    const hexURL = 'chrome-extension://' + id + '/hex.html#' + rom;
+    assert.equal(page.url(), hexURL);
+    assert.equal(await page.locator('tbody tr td').nth(1).textContent(), '00 FF 0D 0A');
+
     const missing = pathToFileURL(path.join(dir, 'missing.yml')).href;
     await page.goto(missing);
     await page.getByText('Could not read missing.yml.', { exact: false }).waitFor();
 
     await page.goto('about:blank');
     await setAccess(false);
+    await page.goto(hexURL);
+    await page.getByText('Enable “Allow access to file URLs”', { exact: false }).waitFor();
+    assert.equal(await page.locator('tbody tr').count(), 0);
     await page.goto(viewer + url);
     await page.getByText('Enable “Allow access to file URLs”', { exact: false }).waitFor();
     assert.equal(await page.locator('code').count(), 0);

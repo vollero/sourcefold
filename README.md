@@ -10,6 +10,14 @@ Sourcefold opens direct links to source files in a read-only Chrome viewer. Foll
 
 To try Markdown, open the [raw Sourcefold README](https://raw.githubusercontent.com/vollero/sourcefold/main/README.md) or a local `.md` file. Choose **Preview** to read the formatted document with headings, links, lists, tables, and highlighted code blocks. Choose **Source** to return to the original Markdown. Copy, save, and line-range snapshots use the source in either view. Images display their description until you choose **Show images**. Relative links and images resolve from the Markdown file. Embedded HTML appears as text.
 
+YAML highlighting covers `.yaml`, `.yml`, `.raml`, `.eyaml`, `.sublime-syntax`, `.clang-format`, and `.clang-tidy`. Sourcefold also recognises INI (`.ini`), Java properties (`.properties`), HCL and Terraform (`.hcl`, `.tf`, `.tfvars`), and Protocol Buffers schemas (`.proto`). These formats work with raw web links and local files.
+
+## Inspect binary files
+
+Follow a direct link to a `.bin`, `.rom`, or `.wasm` file to open the hex viewer. To inspect another web file, right-click its link and choose **View link as hex in Sourcefold**. Click the Sourcefold toolbar button and choose **Open file** to inspect any file on your computer. Direct local file links also work when Chrome file access is enabled.
+
+Each row shows the offset, 16 hexadecimal bytes, and printable ASCII. Use **Previous**, **Next**, or **Byte offset** to navigate. Enter a decimal offset or prefix a hexadecimal offset with `0x`. **Copy page hex** copies the visible page and **Save binary** writes the complete byte sequence. For web links, the viewer retrieves the file from the original URL without cookies or a referrer. For a link that requires a login, open a downloaded copy with the file picker.
+
 ## Adjust the viewer
 
 Turn on **Wrap lines** to fit long lines to the code panel. Each source line keeps its number, and copying, saving, and selecting a snapshot range use the original line breaks. Choose **Font size** to resize the code or **Viewer zoom** to scale the entire interface. Each file opens with wrapping off, automatic font size, and 100% viewer zoom.
@@ -37,7 +45,7 @@ The viewer follows the system light or dark theme. Files over 160,000 UTF-16 cod
 ## Development
 
 - `npm test` checks the file-matching rules.
-- `npm run package` builds the extension and produces `dist/sourcefold-0.5.0.zip` using Python 3.
+- `npm run package` builds the extension and produces `dist/sourcefold-0.6.0.zip` using Python 3.
 - For a real-browser check, run `npx playwright-core install chromium`, then `npm run build` and `npm run test:browser`. Linux CI installs browser system dependencies as well. The test saves a 1280 × 800 screenshot of the running viewer.
 - To add a language, update `src/formats.mjs`, its bundled Prism grammar dependencies, and the MIME rules where necessary.
 - To publish a GitHub Release, push an annotated tag matching the package version (for example, `v0.5.0`). After the Chromium checks pass, the release uses the tag annotation as its notes and attaches the tested ZIP.

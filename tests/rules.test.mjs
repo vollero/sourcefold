@@ -7,7 +7,7 @@ const rules = createRules();
 test('every viewer format matches a direct navigation, including signed links', () => {
   for (const ext of formats.flatMap(format => format.extensions)) {
     const url = 'https://files.example/a%20file.' + ext.toUpperCase() + '?sig=abc';
-    assert.equal(rules.filter(rule => new RegExp(rule.condition.regexFilter, 'i').test(url)).length, 2, ext);
+    assert.equal(rules.filter(rule => new RegExp(rule.condition.regexFilter, 'i').test(url)).length, 3, ext);
   }
   for (const rule of rules) {
     const pattern = new RegExp(rule.condition.regexFilter, 'i');
@@ -31,6 +31,7 @@ test('preserves explicit plain-text encodings; HTML and media keep browser behav
     assert.ok(!patterns.some(pattern => pattern.test(mime)), mime);
   }
   for (const mime of ['text/x-python', 'text/javascript', 'application/octet-stream', 'application/json',
+    'application/vnd.example+yaml; charset=utf-8', 'application/raml+yaml', 'text/yml',
     'text/markdown; charset=utf-8', 'text/x-markdown', 'application/markdown', 'application/x-markdown']) {
     assert.ok(patterns.some(pattern => pattern.test(mime)), mime);
   }

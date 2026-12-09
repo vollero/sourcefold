@@ -4,7 +4,8 @@ function handleDownloadLink(event) {
   if (!link?.hasAttribute('download')) return;
   const localLink = location.protocol === 'file:' && link.protocol === 'file:';
   if (!localLink && !/^https?:$/.test(link.protocol)) return;
-  if (!identifyFile(new URL(link.href))) return;
+  const url = new URL(link.href);
+  if (!identifyFile(url) && !binaryExtensions.includes(fileExtension(url))) return;
   // Let Chrome follow its normal navigation path, including target and modifier keys.
   const value = link.getAttribute('download');
   link.removeAttribute('download');

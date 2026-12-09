@@ -8,6 +8,8 @@ When you open a web link, Chrome contacts the host you chose using its normal na
 
 Preview data lives in the page while it is open. **Copy code** writes source text to the system clipboard when you click it. **Save text** creates a local text file when you click it. **Snapshot** renders the selected code lines and filename into a PNG on your device. You control saved images and text copies through your filesystem and clipboard. Chrome manages its own history, cache and downloads according to your browser settings.
 
+When a binary file opens in hex view, Sourcefold retrieves its bytes from the web URL without cookies or a referrer. The viewer tab URL can contain the file URL. The link context menu lets you select other web files to inspect. Files selected through **Open file** are read on your device. **Copy page hex** copies the displayed bytes as text and **Save binary** writes a local copy of the complete file.
+
 Sourcefold uses information from Chrome APIs solely to display source files and support copying and saving them. Its use of this information complies with the Chrome Web Store User Data Policy and its Limited Use requirements.
 
 For privacy questions, [contact the maintainer through the project](https://github.com/vollero/sourcefold/issues). Issues are public.

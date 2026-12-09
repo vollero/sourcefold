@@ -3,7 +3,8 @@
   "name": "Sourcefold",
   "description": "Open code files with syntax highlighting. Copy the source, save the text, or export selected lines as a PNG snapshot.",
   "minimum_chrome_version": "128",
-  "permissions": ["declarativeNetRequestWithHostAccess"],
+  "permissions": ["declarativeNetRequestWithHostAccess", "contextMenus"],
+  "action": { "default_title": "Open a file in the Sourcefold hex viewer" },
   "host_permissions": ["http://*/*", "https://*/*", "file:///*"],
   "icons": {
     "16": "icons/16.png",
@@ -15,9 +16,12 @@
     "rule_resources": [{ "id": "source_files", "enabled": true, "path": "rules.json" }]
   },
   "background": { "service_worker": "background.js", "type": "module" },
-  "web_accessible_resources": [{ "resources": ["local.html"], "matches": ["file:///*"] }],
+  "web_accessible_resources": [
+    { "resources": ["local.html"], "matches": ["file:///*"] },
+    { "resources": ["hex.html"], "matches": ["http://*/*", "https://*/*", "file:///*"] }
+  ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; frame-ancestors 'none'; connect-src 'self' file:"
+    "extension_pages": "script-src 'self'; object-src 'none'; frame-ancestors 'none'; connect-src 'self' file: https: http:"
   },
   "content_scripts": [{
     "matches": ["http://*/*", "https://*/*", "file:///*"],

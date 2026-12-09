@@ -1,0 +1,13 @@
+body { margin: 0; }
+.brand img { width: 32px; height: 32px; }
+button:disabled { opacity: .5; cursor: default; }
+#message { color: var(--sub); }
+#message:empty { margin: 0; }
+#range { font-size: 13px; font-variant-numeric: tabular-nums; }
+#jump { display: flex; align-items: center; gap: 8px; }
+#offset { width: 11ch; height: auto; padding: 5px 7px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+table { border-collapse: collapse; font: 14px/1.65 "IBM Plex Mono", Consolas, monospace; }
+th, td { padding: 1px 14px; text-align: left; white-space: pre; }
+th { padding-block: 9px; font: 600 12px/1.5 system-ui, sans-serif; color: var(--sub); }
+td:first-child { color: var(--number); background: var(--rail); }
+td:last-child { color: var(--accent); }

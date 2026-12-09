@@ -1,4 +1,4 @@
-:host {
+:host, :root {
   color-scheme: light dark;
   --bg: #f5f6f1; --surface: #fffefa; --ink: #1c332d; --sub: #51655c;
   --line: #cfd8ce; --rail: #f4f6ef; --number: #68796e;
@@ -75,7 +75,7 @@ code { font: inherit; }
   .reading-controls { column-gap: 14px; }
 }
 @media (prefers-color-scheme: dark) {
-  :host {
+  :host, :root {
     --bg: #18221e; --surface: #1c2924; --ink: #e2eee6; --sub: #a4b9ad;
     --line: #3a4d42; --rail: #202f27; --number: #a5b4aa; --accent: #a4dfbd; --accentText: #123523; --chip: #2a4336;
   }

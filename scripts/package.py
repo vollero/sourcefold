@@ -8,7 +8,7 @@ extension = root / "extension"
 manifest = json.loads((extension / "manifest.json").read_text())
 target = root / f"sourcefold-{manifest['version']}.zip"
 files = ["manifest.json", "rules.json", "content.js", "viewer.js", "Prism-LICENSE.txt", "Markdown-LICENSES.txt",
-         "background.js", "formats.mjs", "local.html", "local.js",
+         "background.js", "formats.mjs", "local.html", "local.js", "hex.html", "hex.js", "hex.css", "viewer.css",
          *manifest["icons"].values()]
 with ZipFile(target, "w") as archive:
     for name in sorted(files):

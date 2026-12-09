@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Hex viewer · Sourcefold</title>
+  <link rel="stylesheet" href="viewer.css">
+  <link rel="stylesheet" href="hex.css">
+  <script type="module" src="hex.js"></script>
+</head>
+<body>
+  <header><div class="brand"><img src="icons/32.png" alt="">Sourcefold</div><span class="origin" id="origin"></span></header>
+  <main>
+    <div class="summary">
+      <div class="details"><h1 id="name">Hex viewer</h1><div class="meta"><span class="language">Hex</span><span id="size" hidden></span></div></div>
+      <div class="actions">
+        <button id="open" class="secondary">Open file</button><input id="picker" type="file" hidden>
+        <button id="save" class="secondary" disabled>Save binary</button>
+        <button id="copy" class="primary" disabled>Copy page hex</button>
+      </div>
+    </div>
+    <p role="status" id="message">Choose a file to inspect its bytes.</p>
+    <div id="view" hidden>
+      <div class="reading-controls">
+        <button class="secondary" id="prev">Previous</button><span id="range"></span><button class="secondary" id="next">Next</button>
+        <form id="jump"><label>Byte offset <input id="offset" type="text" placeholder="0x0000" required></label><button class="secondary">Go</button></form>
+      </div>
+      <section class="panel" tabindex="0" aria-label="File bytes">
+        <table><thead><tr><th>Offset (hex)</th><th>Bytes (hex)</th><th>ASCII</th></tr></thead><tbody id="rows"></tbody></table>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { verifyLocalFiles } from './local-files.mjs';
 import { readingSample, verifyReadingControls } from './reading-controls.mjs';
+import { verifyHex, binarySample } from './hex.mjs';
 
 const sample = await readFile(new URL('fixtures/word_count.py', import.meta.url), 'utf8');
 const markdown = await readFile(new URL('fixtures/guide.markdown', import.meta.url), 'utf8');
@@ -15,6 +16,17 @@ const sources = {
   '/wrap.py': ['text/plain; charset=utf-8', readingSample],
   '/file.CPP': ['application/octet-stream', '#include <string>\nint main() { return 0; }\n'],
   '/settings.yaml': ['text/plain; charset=utf-8', 'title: "café <example>"\nenabled: true\n'],
+  '/schema.YML': ['application/vnd.example+yaml; charset=utf-8', 'enabled: true\n'],
+  '/untyped.yaml': [null, 'title: Untyped\n'],
+  '/api.RAML': ['application/raml+yaml', 'title: Example API\n'],
+  '/syntax.sublime-syntax': ['application/octet-stream', 'name: Example\n'],
+  '/app.ini': ['text/plain', '[main]\nmode=debug\n'],
+  '/app.properties': ['text/plain', 'app.name=Sourcefold\n'],
+  '/main.tf': ['application/hcl', 'variable "project" {}\n'],
+  '/schema.proto': ['application/octet-stream', 'message Test {}\n'],
+  '/firmware.BIN': ['application/octet-stream', binarySample],
+  '/module.wasm': ['application/wasm', Buffer.from([0, 97, 115, 109, 1, 0, 0, 0])],
+  '/repo/firmware.rom': ['text/html', '<h1>Firmware repository</h1>'],
   '/README.MD': ['text/markdown; charset=utf-8', markdown],
   '/diagram.png': ['image/png', await readFile(new URL('../icons/16.png', import.meta.url))],
   '/repo/README.md': ['text/html', '<h1>Repository Markdown page</h1>'],
@@ -31,15 +43,21 @@ let imageReferrer;
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   requests.set(url.pathname, (requests.get(url.pathname) || 0) + 1);
+  if (url.pathname === '/firmware.BIN' && (url.search !== '?rev=1' ||
+      (req.headers['sec-fetch-mode'] !== 'navigate' && (req.headers.cookie || req.headers.referer)))) {
+    res.writeHead(403);
+    return res.end();
+  }
   if (url.pathname === '/diagram.png') imageReferrer = req.headers.referer || '';
   if (url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a download href="/README.MD?raw=1">Markdown attachment</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
+    return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a download href="/README.MD?raw=1">Markdown attachment</a><a download href="/firmware.BIN?rev=1">Firmware</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
   }
   const fixture = sources[url.pathname];
   if (!fixture) { res.writeHead(404); return res.end(); }
-  const headers = { 'Content-Type': fixture[0], 'Cache-Control': 'no-store' };
-  if (['/word_count.py', '/file.CPP', '/README.MD', '/archive.zip'].includes(url.pathname)) {
+  const headers = { 'Cache-Control': 'no-store' };
+  if (fixture[0]) headers['Content-Type'] = fixture[0];
+  if (['/word_count.py', '/file.CPP', '/README.MD', '/schema.YML', '/untyped.yaml', '/firmware.BIN', '/archive.zip'].includes(url.pathname)) {
     headers['Content-Disposition'] = 'attachment; filename="' + url.pathname.slice(1) + '"';
   }
   if (url.pathname === '/settings.yaml') {
@@ -67,6 +85,8 @@ try {
   const id = await management.evaluate(async () =>
     (await chrome.developerPrivate.getExtensionsInfo({})).find(item => item.name === 'Sourcefold').id);
   await management.goto('chrome-extension://' + id + '/manifest.json');
+  await management.waitForFunction(async () => (await chrome.declarativeNetRequest.getDynamicRules()).some(
+    rule => rule.action.redirect?.regexSubstitution?.includes('hex.html')));
   const ruleChecks = await management.evaluate(async () => {
     const rules = await (await fetch(chrome.runtime.getURL('rules.json'))).json();
     const dnr = chrome.declarativeNetRequest;
@@ -108,6 +128,19 @@ try {
   assert.ok(await page.locator('.token.keyword').count());
   assert.equal(requests.get('/file.CPP'), 1);
   assert.equal(await page.getByRole('button', { name: 'Preview', exact: true }).count(), 0);
+
+  for (const [filename, label, token] of [
+    ['schema.YML', 'YAML', 'key'], ['untyped.yaml', 'YAML', 'key'], ['api.RAML', 'YAML', 'key'],
+    ['syntax.sublime-syntax', 'YAML', 'key'], ['app.ini', 'INI', 'key'], ['app.properties', 'Properties', 'key'],
+    ['main.tf', 'HCL', 'keyword'], ['schema.proto', 'Protocol Buffers', 'keyword'],
+  ]) {
+    await page.goto(origin + '/' + filename);
+    await page.getByRole('heading', { name: filename }).waitFor();
+    assert.equal(await page.locator('.language').textContent(), label);
+    assert.ok(await page.locator('code .token.' + token).count(), filename);
+    assert.equal(await page.locator('code').textContent(), sources['/' + filename][1]);
+  }
+  await verifyHex(page, origin, id);
 
   await page.goto(origin);
   await page.getByRole('link', { name: 'Markdown attachment' }).click();
