@@ -203,4 +203,9 @@ async function openLink(raw) {
   }
 }
 
-if (window === window.top && location.pathname === '/hex.html' && location.hash.length > 1) openLink(location.hash.slice(1));
+if (window === window.top && location.pathname === '/hex.html') {
+  if (location.hash.length > 1) openLink(location.hash.slice(1));
+  window.addEventListener('hashchange', () => {
+    if (location.pathname === '/hex.html') location.reload();
+  });
+}
