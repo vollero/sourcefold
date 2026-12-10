@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Hex viewer · Sourcefold</title>
+  <title>Open a file · Sourcefold</title>
   <link rel="stylesheet" href="viewer.css">
   <link rel="stylesheet" href="hex.css">
+  <script src="viewer.js" defer></script>
   <script type="module" src="hex.js"></script>
 </head>
 <body>
   <header><div class="brand"><img src="icons/32.png" alt="">Sourcefold</div><span class="origin" id="origin"></span></header>
   <main>
     <div class="summary">
-      <div class="details"><h1 id="name">Hex viewer</h1><div class="meta"><span class="language">Hex</span><span id="size" hidden></span></div></div>
+      <div class="details"><h1 id="name">Open a file</h1><div class="meta" id="meta" hidden><span class="language">Hex</span><span id="size"></span></div></div>
       <div class="actions">
-        <button id="open" class="secondary">Open file</button><input id="picker" type="file" hidden>
-        <button id="save" class="secondary" disabled>Save binary</button>
-        <button id="copy" class="primary" disabled>Copy page hex</button>
+        <button id="open" class="primary">Open file</button><input id="picker" type="file" hidden>
+        <button id="choose-hex" class="secondary">Open file as hex</button><input id="hex-picker" type="file" hidden>
+        <button id="save" class="secondary" hidden>Save binary</button>
+        <button id="copy" class="secondary" hidden>Copy page hex</button>
       </div>
     </div>
-    <p role="status" id="message">Choose a file to inspect its bytes.</p>
+    <p role="status" id="message">Choose a file to read its source or preview Markdown.</p>
     <div id="view" hidden>
       <div class="reading-controls">
         <button class="secondary" id="prev">Previous</button><span id="range"></span><button class="secondary" id="next">Next</button>

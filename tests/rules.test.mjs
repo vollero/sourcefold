@@ -4,6 +4,34 @@ import { formats } from '../src/formats.mjs';
 import { createRules } from '../src/rules.mjs';
 
 const rules = createRules();
+test('upgrading replaces old binary redirects and keeps hex on the explicit menu command', async t => {
+  const listener = () => ({ addListener: t.mock.fn() });
+  const chrome = {
+    action: { onClicked: listener() },
+    contextMenus: { onClicked: listener(), create: t.mock.fn() },
+    tabs: { create: t.mock.fn() },
+    runtime: { onInstalled: listener(), getURL: path => 'chrome-extension://test/' + path },
+    declarativeNetRequest: {
+      getDynamicRules: async () => [{ id: 1 }, { id: 16 }, { id: 17 }],
+      updateDynamicRules: t.mock.fn(),
+    },
+  };
+  globalThis.chrome = chrome;
+  t.after(() => { delete globalThis.chrome; });
+  await import('../src/background.js');
+  await chrome.runtime.onInstalled.addListener.mock.calls[0].arguments[0]();
+  const { removeRuleIds, addRules } = chrome.declarativeNetRequest.updateDynamicRules.mock.calls[0].arguments[0];
+  assert.deepEqual(removeRuleIds, [1, 16, 17]);
+  assert.ok(addRules.every(rule => rule.action.redirect.regexSubstitution.includes('local.html')));
+  for (const ext of ['wasm', 'rom', 'bin']) {
+    assert.ok(!addRules.some(rule => new RegExp(rule.condition.regexFilter, 'i').test('file:///tmp/test.' + ext)));
+  }
+  chrome.action.onClicked.addListener.mock.calls[0].arguments[0]();
+  chrome.contextMenus.onClicked.addListener.mock.calls[0].arguments[0]({ menuItemId: 'open-hex', linkUrl: 'https://example.test/a.bin' });
+  assert.deepEqual(chrome.tabs.create.mock.calls.map(call => call.arguments[0].url),
+    [chrome.runtime.getURL('open.html'), chrome.runtime.getURL('hex.html#https://example.test/a.bin')]);
+});
+
 test('every viewer format matches a direct navigation, including signed links', () => {
   for (const ext of formats.flatMap(format => format.extensions)) {
     const url = 'https://files.example/a%20file.' + ext.toUpperCase() + '?sig=abc';

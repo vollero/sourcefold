@@ -14,7 +14,7 @@ YAML highlighting covers `.yaml`, `.yml`, `.raml`, `.eyaml`, `.sublime-syntax`, 
 
 ## Inspect binary files
 
-Follow a direct link to a `.bin`, `.rom`, or `.wasm` file to open the hex viewer. To inspect another web file, right-click its link and choose **View link as hex in Sourcefold**. Click the Sourcefold toolbar button and choose **Open file** to inspect any file on your computer. Direct local file links also work when Chrome file access is enabled.
+Binary links follow Chrome’s normal open or download behaviour. To inspect a web file’s bytes, right-click its link and choose **View link as hex in Sourcefold**. For a local binary, click the toolbar button and choose **Open file as hex**. If you already selected a binary through **Open file**, choose **View as hex** to inspect it.
 
 Each row shows the offset, 16 hexadecimal bytes, and printable ASCII. Use **Previous**, **Next**, or **Byte offset** to navigate. Enter a decimal offset or prefix a hexadecimal offset with `0x`. **Copy page hex** copies the visible page and **Save binary** writes the complete byte sequence. For web links, the viewer retrieves the file from the original URL without cookies or a referrer. For a link that requires a login, open a downloaded copy with the file picker.
 
@@ -29,6 +29,8 @@ Click **Snapshot**, choose the first and last lines, then click **Save PNG**. Th
 Files up to 200 lines start with the whole file selected. Longer files start with the first 40 lines. You can change either endpoint before saving.
 
 ## Open a file from your computer
+
+Click the Sourcefold toolbar button and choose **Open file**. Recognised source files open with syntax highlighting, Markdown includes the **Preview** switch, and other text files open as plain text. The picker can read the file you select. To resolve relative Markdown links and images from the file’s directory, open its local URL using the steps below.
 
 Open `chrome://extensions`, choose **Sourcefold → Details**, and turn on **Allow access to file URLs**. If you already loaded an older unpacked build, click **Reload** on Sourcefold first.
 
@@ -45,7 +47,7 @@ The viewer follows the system light or dark theme. Files over 160,000 UTF-16 cod
 ## Development
 
 - `npm test` checks the file-matching rules.
-- `npm run package` builds the extension and produces `dist/sourcefold-0.6.0.zip` using Python 3.
+- `npm run package` builds the extension and produces `dist/sourcefold-0.6.1.zip` using Python 3.
 - For a real-browser check, run `npx playwright-core install chromium`, then `npm run build` and `npm run test:browser`. Linux CI installs browser system dependencies as well. The test saves a 1280 × 800 screenshot of the running viewer.
 - To add a language, update `src/formats.mjs`, its bundled Prism grammar dependencies, and the MIME rules where necessary.
 - To publish a GitHub Release, push an annotated tag matching the package version (for example, `v0.5.0`). After the Chromium checks pass, the release uses the tag annotation as its notes and attaches the tested ZIP.

@@ -1,9 +1,11 @@
 function markdownURL(destination, base, image) {
   try {
-    const url = new URL(destination, base);
+    // The native file picker supplies a name and contents, but no directory URL.
+    if (!base && !image && destination.startsWith('#')) return new URL(destination, location.href);
+    const url = new URL(destination, base || undefined);
     if (url.protocol === 'https:' || url.protocol === 'http:') return url;
     if (!image && url.protocol === 'mailto:') return url;
-    if (url.protocol === 'file:' && base.startsWith('file:') && !url.host && !url.pathname.startsWith('//')) return url;
+    if (url.protocol === 'file:' && base?.startsWith('file:') && !url.host && !url.pathname.startsWith('//')) return url;
   } catch { /* Leave an invalid destination as text. */ }
   return null;
 }

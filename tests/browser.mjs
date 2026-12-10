@@ -86,7 +86,7 @@ try {
     (await chrome.developerPrivate.getExtensionsInfo({})).find(item => item.name === 'Sourcefold').id);
   await management.goto('chrome-extension://' + id + '/manifest.json');
   await management.waitForFunction(async () => (await chrome.declarativeNetRequest.getDynamicRules()).some(
-    rule => rule.action.redirect?.regexSubstitution?.includes('hex.html')));
+    rule => rule.action.redirect?.regexSubstitution?.includes('local.html')));
   const ruleChecks = await management.evaluate(async () => {
     const rules = await (await fetch(chrome.runtime.getURL('rules.json'))).json();
     const dnr = chrome.declarativeNetRequest;

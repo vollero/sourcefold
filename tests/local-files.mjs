@@ -95,10 +95,9 @@ export async function verifyLocalFiles(context, id) {
     const romPath = path.join(dir, 'chip.ROM');
     await writeFile(romPath, Buffer.from([0, 255, 13, 10]));
     const rom = pathToFileURL(romPath).href;
-    await page.goto(rom);
-    await page.getByRole('heading', { name: 'chip.ROM' }).waitFor();
     const hexURL = 'chrome-extension://' + id + '/hex.html#' + rom;
-    assert.equal(page.url(), hexURL);
+    await page.goto(hexURL);
+    await page.getByRole('heading', { name: 'chip.ROM' }).waitFor();
     assert.equal(await page.locator('tbody tr td').nth(1).textContent(), '00 FF 0D 0A');
 
     const missing = pathToFileURL(path.join(dir, 'missing.yml')).href;

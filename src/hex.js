@@ -1,3 +1,5 @@
+import { binaryExtensions } from './formats.mjs';
+
 const byId = id => document.getElementById(id);
 const pageSize = 512;
 let file;
@@ -5,6 +7,7 @@ let fileName;
 let start = 0;
 let pageHex = '';
 let loading;
+let pendingBinary;
 
 const hex = (value, digits) => value.toString(16).toUpperCase().padStart(digits, '0');
 
@@ -50,23 +53,82 @@ function openBlob(blob, name, origin) {
   document.title = name + ' · Sourcefold';
   byId('name').textContent = name;
   byId('origin').textContent = origin;
-  byId('size').hidden = false;
+  byId('meta').hidden = false;
   byId('size').textContent = blob.size.toLocaleString() + (blob.size === 1 ? ' byte' : ' bytes');
-  byId('save').disabled = false;
+  byId('save').hidden = false;
+  byId('copy').hidden = false;
   byId('view').hidden = false;
   byId('offset').value = '';
   showPage(0);
 }
 
-byId('open').onclick = () => byId('picker').click();
-byId('picker').onchange = event => {
-  const selected = event.target.files[0];
+async function textEncoding(selected, language) {
+  if (!language && selected.type !== 'image/svg+xml' && /^(?:image\/|audio\/|video\/|font\/|application\/(?:pdf|zip|wasm)$)/.test(selected.type)) return null;
+  const sample = new Uint8Array(await selected.slice(0, 4096).arrayBuffer());
+  if (sample[0] === 0xff && sample[1] === 0xfe) return 'utf-16le';
+  if (sample[0] === 0xfe && sample[1] === 0xff) return 'utf-16be';
+  if (language || selected.type.startsWith('text/')) return 'utf-8';
+  if (sample.some(byte => byte < 32 && ![9, 10, 12, 13].includes(byte))) return null;
+  try {
+    // A multibyte character can straddle the sample boundary.
+    new TextDecoder('utf-8', { fatal: true }).decode(sample, { stream: selected.size > sample.length });
+    return 'utf-8';
+  } catch {
+    return null;
+  }
+}
+
+async function chooseFile(input, asHex) {
+  const selected = input.files[0];
   if (!selected) return;
+  input.value = '';
   loading?.abort();
-  history.replaceState(null, '', location.pathname);
-  openBlob(selected, selected.name, 'Local file');
-  event.target.value = '';
+  const controller = new AbortController();
+  loading = controller;
+  history.replaceState(null, '', chrome.runtime.getURL('open.html'));
+  file = null;
+  pendingBinary = null;
+  byId('choose-hex').textContent = 'Open file as hex';
+  for (const id of ['view', 'save', 'copy', 'meta']) byId(id).hidden = true;
+  byId('name').textContent = selected.name;
+  byId('origin').textContent = 'Local file';
+  byId('message').textContent = 'Opening file…';
+  try {
+    if (asHex) {
+      openBlob(selected, selected.name, 'Local file');
+      return;
+    }
+    const language = languageForName(selected.name);
+    const binary = binaryExtensions.includes(fileExtension(selected.name));
+    const encoding = binary ? null : await textEncoding(selected, language);
+    if (controller.signal.aborted) return;
+    if (!encoding) {
+      pendingBinary = selected;
+      byId('choose-hex').textContent = 'View as hex';
+      byId('message').textContent = 'Binary file. Choose View as hex to inspect its bytes.';
+      return;
+    }
+    const source = encoding === 'utf-8' ? await selected.text() : new TextDecoder(encoding).decode(await selected.arrayBuffer());
+    if (controller.signal.aborted) return;
+    renderViewer({ name: selected.name, language: language || { id: 'plain', label: 'Plain text' } },
+      source, 'Local file', null, encoding.toUpperCase());
+  } catch {
+    if (!controller.signal.aborted) byId('message').textContent = 'Could not open this file. Select it again.';
+  }
+}
+
+byId('open').onclick = () => byId('picker').click();
+byId('choose-hex').onclick = () => {
+  if (!pendingBinary) {
+    byId('hex-picker').click();
+    return;
+  }
+  openBlob(pendingBinary, pendingBinary.name, 'Local file');
+  pendingBinary = null;
+  byId('choose-hex').textContent = 'Open file as hex';
 };
+byId('picker').onchange = event => chooseFile(event.target, false);
+byId('hex-picker').onchange = event => chooseFile(event.target, true);
 byId('prev').onclick = () => showPage(Math.max(0, start - pageSize));
 byId('next').onclick = () => showPage(start + pageSize);
 byId('jump').onsubmit = event => {
@@ -81,11 +143,12 @@ byId('jump').onsubmit = event => {
   showPage(Math.floor(offset / 16) * 16);
 };
 byId('copy').onclick = async () => {
+  const message = byId('message');
   try {
     await navigator.clipboard.writeText(pageHex);
-    byId('message').textContent = 'Page bytes copied as hex.';
+    message.textContent = 'Page bytes copied as hex.';
   } catch {
-    byId('message').textContent = 'Select the bytes and use your keyboard copy shortcut.';
+    message.textContent = 'Select the bytes and use your keyboard copy shortcut.';
   }
 };
 byId('save').onclick = () => {
@@ -136,8 +199,8 @@ async function openLink(raw) {
   } catch (error) {
     if (!controller.signal.aborted) byId('message').textContent = error.message + ' You can also open a file from your computer.';
   } finally {
-    loading = null;
+    if (loading === controller) loading = null;
   }
 }
 
-if (window === window.top && location.hash.length > 1) openLink(location.hash.slice(1));
+if (window === window.top && location.pathname === '/hex.html' && location.hash.length > 1) openLink(location.hash.slice(1));

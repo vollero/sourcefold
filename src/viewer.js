@@ -1,11 +1,15 @@
-function fileExtension(url) {
-  return /\.([a-z0-9-]+)$/i.exec(url.pathname.split('/').pop())?.[1].toLowerCase();
+function fileExtension(name) {
+  return /\.([a-z0-9-]+)$/i.exec(name)?.[1].toLowerCase();
+}
+
+function languageForName(name) {
+  const suffix = fileExtension(name);
+  return formats.find(format => format.extensions.includes(suffix));
 }
 
 function identifyFile(url) {
   const segment = url.pathname.split('/').pop();
-  const suffix = fileExtension(url);
-  const language = formats.find(format => format.extensions.includes(suffix));
+  const language = languageForName(segment);
   if (!language) return null;
   let name = segment;
   try { name = decodeURIComponent(segment); } catch { /* Keep malformed escapes readable. */ }
@@ -162,7 +166,7 @@ function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(blobURL), 30_000);
 }
 
-function renderViewer({ name, language }, source, originLabel = location.host, sourceURL = location.href) {
+function renderViewer({ name, language }, source, originLabel = location.host, sourceURL = location.href, encoding = document.characterSet) {
   const host = element('div');
   host.id = 'sourcefold-viewer';
   const root = host.attachShadow({ mode: 'open' });
@@ -191,7 +195,7 @@ function renderViewer({ name, language }, source, originLabel = location.host, s
   const highlighting = source.length <= 160_000 && lines <= 5_000;
   meta.append(element('span', 'language', language.label),
     element('span', '', lines.toLocaleString() + (lines === 1 ? ' line' : ' lines')),
-    element('span', '', document.characterSet));
+    element('span', '', encoding));
   if (!highlighting) meta.append(element('span', '', 'Plain text preview'));
   details.append(title, meta);
   const actions = element('div', 'actions');
