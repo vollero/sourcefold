@@ -1,5 +1,5 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { formats } from '../src/formats.mjs';
+import { formats, fileExtension, languageForName } from '../src/formats.mjs';
 import { createRules } from '../src/rules.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -15,6 +15,7 @@ const markdownLicenses = ['markdown-it/LICENSE', 'mdurl/LICENSE', 'entities/LICE
   'uc.micro/LICENSE.txt', 'punycode.js/LICENSE-MIT.txt'];
 const viewer = [
   'const formats = ' + JSON.stringify(formats) + ';',
+  fileExtension.toString(), languageForName.toString(),
   'const viewerCSS = ' + JSON.stringify(await read('src/viewer.css')) + ';',
   'function loadPrism() {',
   'window.Prism = { manual: true, disableWorkerMessageHandler: true };',
@@ -35,7 +36,7 @@ await Promise.all([
   writeFile(new URL('content.js', out), '(() => {\n' + await read('src/entry.js') + '\n})();\n'),
   // Keep the explicit hex entry point used by context-menu links and existing tabs.
   cp(new URL('../src/open.html', import.meta.url), new URL('hex.html', out)),
-  ...['background.js', 'formats.mjs', 'local.html', 'local.js', 'open.html', 'hex.js', 'hex.css', 'viewer.css'].map(file =>
+  ...['background.js', 'formats.mjs', 'source-url.mjs', 'local.html', 'local.js', 'open.html', 'hex.js', 'hex.css', 'viewer.css'].map(file =>
     cp(new URL('../src/' + file, import.meta.url), new URL(file, out))),
 
   writeFile(new URL('manifest.json', out), JSON.stringify(manifest, null, 2) + '\n'),

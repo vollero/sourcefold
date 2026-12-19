@@ -3,6 +3,10 @@ body { margin: 0; }
 button:disabled { opacity: .5; cursor: default; }
 #message { color: var(--sub); }
 #message:empty { margin: 0; }
+#open-url { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 760px; margin-bottom: 16px; }
+#open-url label { width: 100%; font-weight: 600; }
+#url { flex: 1 1 220px; min-width: 0; min-height: 39px; padding: 8px 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; font: inherit; }
+#recovery a { color: var(--accent); }
 #range { font-size: 13px; font-variant-numeric: tabular-nums; }
 #jump { display: flex; align-items: center; gap: 8px; }
 #offset { width: 11ch; height: auto; padding: 5px 7px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; font: inherit; }

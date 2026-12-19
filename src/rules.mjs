@@ -1,4 +1,4 @@
-import { formats } from './formats.mjs';
+import { formats, sourceMediaPatterns } from './formats.mjs';
 
 export function createRules() {
   const contentType = 'content-type';
@@ -8,17 +8,7 @@ export function createRules() {
   ];
   const declaredTextEncoding = { header: contentType, values: ['text/plain*;*charset=*'] };
   // Code-hosting pages and binary media sometimes end in a source suffix (e.g. .ts).
-  const sourceMedia = { header: contentType, values: [
-    'text/plain*', 'text/x-*', 'text/javascript*', 'text/css*', 'text/yaml*', 'text/yml*',
-    'text/typescript*', 'text/markdown*', 'application/octet-stream*', 'binary/octet-stream*',
-    'application/x-download*', 'application/force-download*', 'application/x-python*',
-    'application/javascript*', 'application/x-javascript*', 'application/typescript*',
-    'application/json*', 'application/*+json*', 'application/yaml*', 'application/x-yaml*',
-    'application/toml*', 'application/x-sh*', 'application/x-shellscript*',
-    'application/markdown*', 'application/x-markdown*',
-    'application/*+yaml', 'application/*+yaml;*', 'application/yml*', 'application/x-yml*',
-    'application/hcl*', 'application/x-protobuf-schema*',
-  ] };
+  const sourceMedia = { header: contentType, values: sourceMediaPatterns };
   const plainText = { type: 'modifyHeaders', responseHeaders: [
     ...displayInline, { header: contentType, operation: 'set', value: 'text/plain; charset=utf-8' },
   ] };

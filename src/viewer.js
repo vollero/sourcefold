@@ -1,12 +1,3 @@
-function fileExtension(name) {
-  return /\.([a-z0-9-]+)$/i.exec(name)?.[1].toLowerCase();
-}
-
-function languageForName(name) {
-  const suffix = fileExtension(name);
-  return formats.find(format => format.extensions.includes(suffix));
-}
-
 function identifyFile(url) {
   const segment = url.pathname.split('/').pop();
   const language = languageForName(segment);

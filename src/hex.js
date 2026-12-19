@@ -1,4 +1,5 @@
 import { binaryExtensions } from './formats.mjs';
+import { webURL, sourcePageURL, readWebSource } from './source-url.mjs';
 
 const byId = id => document.getElementById(id);
 const pageSize = 512;
@@ -86,6 +87,7 @@ async function chooseFile(input, asHex) {
   const controller = new AbortController();
   loading = controller;
   history.replaceState(null, '', chrome.runtime.getURL('open.html'));
+  byId('recovery').hidden = true;
   file = null;
   pendingBinary = null;
   byId('choose-hex').textContent = 'Open file as hex';
@@ -177,19 +179,41 @@ async function readLocal(url, signal) {
   });
 }
 
-async function openLink(raw) {
+byId('open-url').onsubmit = event => {
+  event.preventDefault();
+  try {
+    const target = sourcePageURL(webURL(byId('url').value));
+    if (location.href === target) location.reload();
+    else location.assign(target);
+  } catch (error) {
+    byId('message').textContent = error.message;
+    byId('url').focus();
+  }
+};
+
+async function openLink(raw, asHex) {
   const controller = new AbortController();
   loading = controller;
-  byId('message').textContent = 'Loading bytes…';
+  byId('message').textContent = asHex ? 'Loading bytes…' : 'Opening source…';
   try {
     const url = new URL(raw);
     let blob;
-    if (url.protocol === 'file:') {
+    if (asHex && url.protocol === 'file:') {
       blob = await readLocal(url, controller.signal);
     } else {
-      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('Choose a local file or an HTTP(S) link.');
+      webURL(raw);
+      byId('url').value = url.href;
+      byId('original').href = url.href;
+      byId('hex-url').href = chrome.runtime.getURL('hex.html') + '#' + url.href;
       const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '. Choose Open file to inspect a downloaded copy.');
+      if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '. If this file requires sign-in, open the original URL.');
+      if (!asHex) {
+        const result = await readWebSource(response, url, new URL(location.href).searchParams.get('name'));
+        if (!controller.signal.aborted) {
+          renderViewer(result.file, result.source, result.url.host, result.url.href, result.encoding.toUpperCase());
+        }
+        return;
+      }
       blob = await response.blob();
     }
     if (controller.signal.aborted) return;
@@ -197,15 +221,18 @@ async function openLink(raw) {
     try { name = decodeURIComponent(name); } catch { /* Keep malformed escapes readable. */ }
     openBlob(blob, name, url.protocol === 'file:' ? 'Local file' : url.host);
   } catch (error) {
-    if (!controller.signal.aborted) byId('message').textContent = error.message + ' You can also open a file from your computer.';
+    if (!controller.signal.aborted) {
+      byId('message').textContent = error.message + ' You can also open a file from your computer.';
+      byId('recovery').hidden = !byId('original').hasAttribute('href');
+      byId('hex-url').hidden = asHex;
+    }
   } finally {
+    controller.abort();
     if (loading === controller) loading = null;
   }
 }
 
-if (window === window.top && location.pathname === '/hex.html') {
-  if (location.hash.length > 1) openLink(location.hash.slice(1));
-  window.addEventListener('hashchange', () => {
-    if (location.pathname === '/hex.html') location.reload();
-  });
+if (window === window.top) {
+  if (location.hash.length > 1) openLink(location.hash.slice(1), location.pathname === '/hex.html');
+  window.addEventListener('hashchange', () => location.reload());
 }

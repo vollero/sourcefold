@@ -22,7 +22,13 @@
         <button id="copy" class="secondary" hidden>Copy page hex</button>
       </div>
     </div>
-    <p role="status" id="message">Choose a file to read its source or preview Markdown.</p>
+    <form id="open-url">
+      <label for="url">File URL</label>
+      <input id="url" type="url" placeholder="https://example.org/main.cc" spellcheck="false" required>
+      <button class="primary">Open URL</button>
+    </form>
+    <p role="status" id="message"></p>
+    <p id="recovery" hidden><a id="original" rel="noreferrer">Open original URL</a> · <a id="hex-url">View as hex</a></p>
     <div id="view" hidden>
       <div class="reading-controls">
         <button class="secondary" id="prev">Previous</button><span id="range"></span><button class="secondary" id="next">Next</button>

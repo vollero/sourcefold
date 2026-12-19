@@ -6,6 +6,8 @@ If you enable Chrome’s **Allow access to file URLs** setting, opening a suppor
 
 When you open a web link, Chrome contacts the host you chose using its normal navigation behavior. Sourcefold bundles its highlighting and Markdown preview code locally. Choosing **Show images** in a Markdown preview allows Chrome to request the referenced images from their hosts, without a referrer. Links in the preview open only when followed. Sourcefold sends no source files or browsing records to the developer. It has no accounts, advertising, tracking, or extension storage.
 
+When you paste a URL, choose **Open link in Sourcefold**, or click a download link recognised by its suggested filename alone, Sourcefold retrieves the resource without cookies or a referrer. It reads the response’s filename and character encoding to display the source. The viewer tab URL and browser history can include the original web URL and suggested filename.
+
 Preview data lives in the page while it is open. **Copy code** writes source text to the system clipboard when you click it. **Save text** creates a local text file when you click it. **Snapshot** renders the selected code lines and filename into a PNG on your device. You control saved images and text copies through your filesystem and clipboard. Chrome manages its own history, cache and downloads according to your browser settings.
 
 When a binary file opens in hex view, Sourcefold retrieves its bytes from the web URL without cookies or a referrer. The viewer tab URL can contain the file URL. The link context menu lets you select other web files to inspect. Files selected through **Open file** are read on your device. **Copy page hex** copies the displayed bytes as text and **Save binary** writes a local copy of the complete file.

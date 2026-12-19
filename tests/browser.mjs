@@ -15,6 +15,7 @@ const sources = {
   '/word_count.py': ['text/x-python', sample],
   '/wrap.py': ['text/plain; charset=utf-8', readingSample],
   '/file.CPP': ['application/octet-stream', '#include <string>\nint main() { return 0; }\n'],
+  '/hello.cc': ['text/x-c++src', 'int main() { return 42; }\n'],
   '/settings.yaml': ['text/plain; charset=utf-8', 'title: "café <example>"\nenabled: true\n'],
   '/schema.YML': ['application/vnd.example+yaml; charset=utf-8', 'enabled: true\n'],
   '/untyped.yaml': [null, 'title: Untyped\n'],
@@ -43,6 +44,22 @@ let imageReferrer;
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   requests.set(url.pathname, (requests.get(url.pathname) || 0) + 1);
+  if (url.pathname === '/export' || url.pathname === '/files/download') {
+    if (url.search !== '?key=a%2Bb' || req.headers.cookie || req.headers.referer) {
+      res.writeHead(403);
+      return res.end();
+    }
+    if (url.pathname === '/export') {
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      return res.end('int main() { return 0; }\n');
+    }
+    res.writeHead(200, { 'Content-Type': 'text/markdown', 'Content-Disposition': "attachment; filename*=UTF-8''my%20guide.md" });
+    return res.end('# Guide\n\n[Next](notes.md)\n');
+  }
+  if (url.pathname === '/manual') {
+    res.writeHead(302, { Location: '/files/download?key=a%2Bb' });
+    return res.end();
+  }
   if (url.pathname === '/firmware.BIN' && (url.search !== '?rev=1' ||
       (req.headers['sec-fetch-mode'] !== 'navigate' && (req.headers.cookie || req.headers.referer)))) {
     res.writeHead(403);
@@ -51,13 +68,13 @@ const server = createServer((req, res) => {
   if (url.pathname === '/diagram.png') imageReferrer = req.headers.referer || '';
   if (url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a download href="/README.MD?raw=1">Markdown attachment</a><a download href="/firmware.BIN?rev=1">Firmware</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
+    return res.end('<a download href="/file.CPP?sig=ok">C++ attachment</a><a download href="/README.MD?raw=1">Markdown attachment</a><a download="main.cc" href="/export?key=a%2Bb">Export C++</a><a download href="/firmware.BIN?rev=1">Firmware</a><a href="/archive.zip">Archive</a><script src="/app.js"></script>');
   }
   const fixture = sources[url.pathname];
   if (!fixture) { res.writeHead(404); return res.end(); }
   const headers = { 'Cache-Control': 'no-store' };
   if (fixture[0]) headers['Content-Type'] = fixture[0];
-  if (['/word_count.py', '/file.CPP', '/README.MD', '/schema.YML', '/untyped.yaml', '/firmware.BIN', '/archive.zip'].includes(url.pathname)) {
+  if (['/word_count.py', '/file.CPP', '/hello.cc', '/README.MD', '/schema.YML', '/untyped.yaml', '/firmware.BIN', '/archive.zip'].includes(url.pathname)) {
     headers['Content-Disposition'] = 'attachment; filename="' + url.pathname.slice(1) + '"';
   }
   if (url.pathname === '/settings.yaml') {
@@ -129,6 +146,11 @@ try {
   assert.equal(requests.get('/file.CPP'), 1);
   assert.equal(await page.getByRole('button', { name: 'Preview', exact: true }).count(), 0);
 
+  await page.goto(origin + '/hello.cc?rev=1');
+  await page.getByRole('heading', { name: 'hello.cc' }).waitFor();
+  assert.ok(await page.locator('code .token.keyword').count());
+  assert.equal(requests.get('/hello.cc'), 1);
+
   for (const [filename, label, token] of [
     ['schema.YML', 'YAML', 'key'], ['untyped.yaml', 'YAML', 'key'], ['api.RAML', 'YAML', 'key'],
     ['syntax.sublime-syntax', 'YAML', 'key'], ['app.ini', 'INI', 'key'], ['app.properties', 'Properties', 'key'],
@@ -141,6 +163,35 @@ try {
     assert.equal(await page.locator('code').textContent(), sources['/' + filename][1]);
   }
   await verifyHex(page, origin, id);
+
+  const chooser = 'chrome-extension://' + id + '/open.html';
+  await page.goto(chooser);
+  await page.getByLabel('File URL').fill('file:///etc/hosts');
+  await page.getByRole('button', { name: 'Open URL' }).click();
+  await page.getByText('Enter an HTTP or HTTPS', { exact: false }).waitFor();
+  await page.getByLabel('File URL').fill(origin + '/manual');
+  await page.getByRole('button', { name: 'Open URL' }).click();
+  await page.getByRole('heading', { name: 'my guide.md' }).waitFor();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  assert.equal(await page.getByRole('link', { name: 'Next' }).getAttribute('href'), origin + '/files/notes.md');
+  assert.equal(requests.get('/files/download'), 1);
+
+  await page.goto(chooser + '#' + origin + '/repo/README.md');
+  await page.getByText('This URL returned a web page.', { exact: false }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Open original URL' }).getAttribute('href'), origin + '/repo/README.md');
+  await page.goto(chooser + '#' + origin + '/module.wasm');
+  await page.getByText('This resource is not a supported text file.', { exact: false }).waitFor();
+  assert.equal(await page.getByRole('region', { name: 'File bytes' }).count(), 0);
+
+  await page.goto(origin);
+  const newTab = context.waitForEvent('page');
+  await page.getByRole('link', { name: 'Export C++' }).click();
+  const exported = await newTab;
+  await exported.getByRole('heading', { name: 'main.cc' }).waitFor();
+  assert.ok(await exported.locator('code .token.keyword').count());
+  assert.equal(await exported.locator('code').textContent(), 'int main() { return 0; }\n');
+  assert.equal(requests.get('/export'), 1);
+  await exported.close();
 
   await page.goto(origin);
   await page.getByRole('link', { name: 'Markdown attachment' }).click();

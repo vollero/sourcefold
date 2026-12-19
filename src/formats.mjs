@@ -17,3 +17,24 @@ export const formats = [
 ];
 
 export const binaryExtensions = ['bin', 'rom', 'wasm'];
+
+export const sourceMediaPatterns = [
+  'text/plain*', 'text/x-*', 'text/javascript*', 'text/css*', 'text/yaml*', 'text/yml*',
+  'text/typescript*', 'text/markdown*', 'application/octet-stream*', 'binary/octet-stream*',
+  'application/x-download*', 'application/force-download*', 'application/x-python*',
+  'application/javascript*', 'application/x-javascript*', 'application/typescript*',
+  'application/json*', 'application/*+json*', 'application/yaml*', 'application/x-yaml*',
+  'application/toml*', 'application/x-sh*', 'application/x-shellscript*',
+  'application/markdown*', 'application/x-markdown*',
+  'application/*+yaml', 'application/*+yaml;*', 'application/yml*', 'application/x-yml*',
+  'application/hcl*', 'application/x-protobuf-schema*',
+];
+
+export function fileExtension(name) {
+  return /\.([a-z0-9-]+)$/i.exec(name)?.[1].toLowerCase();
+}
+
+export function languageForName(name) {
+  const suffix = fileExtension(name);
+  return formats.find(format => format.extensions.includes(suffix));
+}
