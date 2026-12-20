@@ -11,24 +11,27 @@ async function openLocalFile() {
     status.textContent = 'Choose a supported local source file.';
     return;
   }
-  if (!await chrome.extension.isAllowedFileSchemeAccess()) {
-    status.textContent = 'Enable “Allow access to file URLs” in the Sourcefold extension details, then reopen the file.';
-    return;
-  }
   url.search = '';
   url.hash = '';
   document.title = file.name + ' · Sourcefold';
   // XMLHttpRequest supports local file URLs with the user's file-access grant.
-  const request = new XMLHttpRequest();
-  request.open('GET', url.href);
-  request.overrideMimeType('text/plain; charset=utf-8');
-  request.onload = () => renderViewer(file, request.responseText, 'Local file', url.href);
-  request.onerror = () => {
-    status.textContent = 'Could not read ' + file.name + '. Check that the file exists and Chrome can open it.';
-  };
-  request.send();
+  async function readCurrent() {
+    if (!await chrome.extension.isAllowedFileSchemeAccess()) {
+      throw new Error('Enable “Allow access to file URLs” in the Sourcefold extension details, then reopen the file.');
+    }
+    const source = await new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('GET', url.href);
+      request.overrideMimeType('text/plain; charset=utf-8');
+      request.onload = () => resolve(request.responseText);
+      request.onerror = () => reject(new Error('Could not read ' + file.name + '. Check that the file exists and Chrome can open it.'));
+      request.send();
+    });
+    return { file, source, sourceURL: url.href, originLabel: 'Local file', encoding: 'UTF-8' };
+  }
+  renderViewer(await readCurrent(), readCurrent);
 }
 
-openLocalFile().catch(() => {
-  document.querySelector('[role="status"]').textContent = 'Could not open this local file.';
+openLocalFile().catch(error => {
+  document.querySelector('[role="status"]').textContent = error.message;
 });

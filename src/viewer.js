@@ -19,6 +19,7 @@ function glyph(name) {
     fold: 'M6 3.5h8l4 4v13H6z M14 3.5v5h4 M9 13l-2 2 2 2 M15 13l2 2-2 2 M13 12l-2 6',
     camera: 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
     copy: 'M8 8h12v13H8z M16 8V3H3v13h5',
+    refresh: 'M20 7v5h-5 M4 17v-5h5 M6 8a7 7 0 0 1 12-2l2 3 M4 15l2 3a7 7 0 0 0 12-2',
     save: 'M12 3v12 M7 10l5 5 5-5 M4 16v4h16v-4',
     globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M3 12h18 M12 3c-6 5-6 13 0 18 6-5 6-13 0-18',
     check: 'M4 12l5 5L20 6',
@@ -157,7 +158,35 @@ function downloadBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(blobURL), 30_000);
 }
 
-function renderViewer({ name, language }, source, originLabel = location.host, sourceURL = location.href, encoding = document.characterSet) {
+function copyButton(label, variant, getText, code, status) {
+  const copy = button(label, 'copy', variant);
+  let resetCopyLabel;
+  copy.addEventListener('click', async () => {
+    clearTimeout(resetCopyLabel);
+    status.classList.remove('visible');
+    try {
+      await copySource(getText());
+      copy.replaceChildren(glyph('check'), element('span', '', 'Copied'));
+      status.textContent = label === 'Copy block' ? 'Block copied to clipboard.' : 'Source copied to clipboard.';
+      resetCopyLabel = setTimeout(() => {
+        copy.replaceChildren(glyph('copy'), element('span', '', label));
+      }, 2000);
+    } catch {
+      const selection = code.getRootNode().getSelection?.() || window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      status.textContent = 'Text selected. Use your keyboard copy shortcut.';
+      status.classList.add('visible');
+    }
+  });
+  return copy;
+}
+
+function renderViewer(initial, readSource, canWatch = true) {
+  let current;
+  let lines;
   const host = element('div');
   host.id = 'sourcefold-viewer';
   const root = host.attachShadow({ mode: 'open' });
@@ -171,78 +200,42 @@ function renderViewer({ name, language }, source, originLabel = location.host, s
   mark.append(glyph('fold'));
   brand.append(mark, 'Sourcefold');
   const origin = element('div', 'origin');
-  origin.append(glyph('globe'), element('span', '', originLabel));
+  const originText = element('span');
+  origin.append(glyph('globe'), originText);
   header.append(brand, origin);
 
   const main = element('main');
   const summary = element('div', 'summary');
   const details = element('div', 'details');
-  const title = element('h1', '', name);
+  const title = element('h1');
   const meta = element('div', 'meta');
-  let lines = source.length ? 1 : 0;
-  for (let i = 0; i < source.length; i++) {
-    if (source.charCodeAt(i) === 10 && i < source.length - 1) lines++;
-  }
-  const highlighting = source.length <= 160_000 && lines <= 5_000;
-  meta.append(element('span', 'language', language.label),
-    element('span', '', lines.toLocaleString() + (lines === 1 ? ' line' : ' lines')),
-    element('span', '', encoding));
-  if (!highlighting) meta.append(element('span', '', 'Plain text preview'));
   details.append(title, meta);
   const actions = element('div', 'actions');
-  const copy = button('Copy code', 'copy', 'primary');
   const opaqueOrigin = window.origin === 'null';
   const save = button(opaqueOrigin ? 'Save options' : 'Save text', 'save', 'secondary');
   save.title = opaqueOrigin ? 'Show how to save this file' : 'Save the displayed source as UTF-8 text';
   const snapshot = button('Snapshot', 'camera', 'secondary');
-  actions.append(snapshot, save, copy);
   summary.append(details, actions);
 
   const status = element('div', 'status');
   status.setAttribute('role', 'status');
   const panel = element('section', 'panel');
-  panel.setAttribute('aria-label', name + ' source code');
   panel.tabIndex = 0;
   const pre = element('pre', 'source');
   const code = element('code');
-  code.textContent = source;
   pre.append(code);
   panel.append(pre);
   const controls = readingControls(host, panel);
-  let prism;
-  if (language.id === 'markdown') {
-    addMarkdownViews(controls, panel, pre, source, sourceURL, () => prism);
-  }
+  actions.append(snapshot, save, copyButton('Copy code', 'primary', () => current.source, code, status));
   main.append(summary, status, controls, panel);
   root.append(header, main);
-  document.title = name + ' · Sourcefold';
   document.body.style.margin = '0';
   document.body.replaceChildren(host);
 
-  snapshot.addEventListener('click', () => openSnapshot(root, code, source, name, lines, opaqueOrigin));
+  snapshot.addEventListener('click', () => openSnapshot(root, code, current.source, current.file.name, lines, opaqueOrigin));
 
-  let resetCopyLabel;
-  copy.addEventListener('click', async () => {
-    clearTimeout(resetCopyLabel);
-    status.classList.remove('visible');
-    try {
-      await copySource(source);
-      copy.replaceChildren(glyph('check'), element('span', '', 'Copied'));
-      status.textContent = 'Source copied to clipboard.';
-      resetCopyLabel = setTimeout(() => {
-        copy.replaceChildren(glyph('copy'), element('span', '', 'Copy code'));
-      }, 2000);
-    } catch {
-      const selection = root.getSelection?.() || window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      selection.removeAllRanges();
-      selection.addRange(range);
-      status.textContent = 'Source selected. Use your keyboard copy shortcut.';
-      status.classList.add('visible');
-    }
-  });
   save.addEventListener('click', () => {
+    const { file: { name }, source } = current;
     if (opaqueOrigin) {
       const originalLink = element('a', '', name);
       originalLink.href = location.href;
@@ -253,21 +246,93 @@ function renderViewer({ name, language }, source, originLabel = location.host, s
     downloadBlob(new Blob([source], { type: 'text/plain;charset=utf-8' }), name);
   });
 
-  if (highlighting && source) {
+  let markdown;
+  let prism;
+  function display(next) {
+    current = next;
+    const { file: { name, language }, source, encoding, originLabel } = next;
+    title.textContent = name;
+    originText.textContent = originLabel;
+    document.title = name + ' · Sourcefold';
+    panel.setAttribute('aria-label', name + ' source code');
+    code.textContent = source;
+    pre.classList.remove('numbered');
+    meta.replaceChildren();
+    lines = source.length ? 1 : 0;
+    for (let i = 0; i < source.length; i++) {
+      if (source.charCodeAt(i) === 10 && i < source.length - 1) lines++;
+    }
+    const highlighting = source.length <= 160_000 && lines <= 5_000;
+    meta.append(element('span', 'language', language.label),
+      element('span', '', lines.toLocaleString() + (lines === 1 ? ' line' : ' lines')),
+      element('span', '', encoding));
+    if (!highlighting) meta.append(element('span', '', 'Plain text preview'));
+    if (highlighting && source) {
+      try {
+        prism ||= loadPrism();
+        const tokens = prism.tokenize(source, prism.languages[language.id]);
+        if (language.id === 'markdown') highlightMarkdownFences(prism, tokens);
+        const fragment = document.createDocumentFragment();
+        appendTokens(fragment, tokens);
+        code.replaceChildren(fragment);
+      } catch {
+        meta.append(element('span', '', 'Plain text preview'));
+      }
+    }
+    if (lines > 0 && lines <= 10_000) {
+      pre.classList.add('numbered');
+      pre.style.setProperty('--number-width', String(lines).length + 'ch');
+      addLineNumbers(code, lines);
+    }
+    if (language.id === 'markdown' && !markdown) markdown = addMarkdownViews(controls, panel, pre, status);
+    markdown?.(language.id === 'markdown' ? next : null, highlighting ? prism : null);
+  }
+  display(initial);
+
+  const refresh = button('Refresh', 'refresh', 'secondary');
+  refresh.title = canWatch ? 'Read the latest source' : 'Select the file again to read the latest source';
+  controls.append(refresh);
+  const watch = element('input');
+  watch.type = 'checkbox';
+  let timer;
+  let refreshFailed = false;
+  if (canWatch) {
+    const label = element('label');
+    label.append(watch, 'Auto-refresh');
+    label.title = 'Check every 5 seconds while this tab is visible';
+    controls.append(label);
+    watch.addEventListener('change', () => {
+      clearInterval(timer);
+      if (watch.checked) timer = setInterval(() => {
+        if (!document.hidden && !root.querySelector('dialog[open]')) update(false);
+      }, 5000);
+    });
+  }
+  async function update(manual) {
+    if (refresh.disabled) return;
+    refresh.disabled = true;
     try {
-      prism = loadPrism();
-      const tokens = prism.tokenize(source, prism.languages[language.id]);
-      if (language.id === 'markdown') highlightMarkdownFences(prism, tokens);
-      const fragment = document.createDocumentFragment();
-      appendTokens(fragment, tokens);
-      code.replaceChildren(fragment);
-    } catch {
-      meta.append(element('span', '', 'Plain text preview'));
+      const next = await readSource();
+      if (!next) return; // File selection was cancelled.
+      const changed = next.source !== current.source || next.file.name !== current.file.name ||
+        next.file.language.id !== current.file.language.id || next.encoding !== current.encoding ||
+        next.sourceURL !== current.sourceURL;
+      if (changed) display(next);
+      if (manual || refreshFailed) {
+        status.textContent = changed ? 'Source updated.' : 'Source is up to date.';
+        status.classList.add('visible');
+      }
+      refreshFailed = false;
+    } catch (error) {
+      refreshFailed = true;
+      const paused = watch.checked;
+      watch.checked = false;
+      clearInterval(timer);
+      status.textContent = 'Could not refresh. ' + error.message + (paused ? ' Auto-refresh is paused.' : '');
+      status.classList.add('visible');
+    } finally {
+      refresh.disabled = false;
     }
   }
-  if (lines > 0 && lines <= 10_000) {
-    pre.classList.add('numbered');
-    pre.style.setProperty('--number-width', String(lines).length + 'ch');
-    addLineNumbers(code, lines);
-  }
+  refresh.addEventListener('click', () => update(true));
 }

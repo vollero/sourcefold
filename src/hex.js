@@ -1,5 +1,5 @@
 import { binaryExtensions } from './formats.mjs';
-import { webURL, sourcePageURL, readWebSource } from './source-url.mjs';
+import { webURL, sourcePageURL, fetchWebSource } from './source-url.mjs';
 
 const byId = id => document.getElementById(id);
 const pageSize = 512;
@@ -79,10 +79,29 @@ async function textEncoding(selected, language) {
   }
 }
 
-async function chooseFile(input, asHex) {
-  const selected = input.files[0];
+async function readPickedSource(selected) {
+  const language = languageForName(selected.name);
+  const binary = binaryExtensions.includes(fileExtension(selected.name));
+  const encoding = binary ? null : await textEncoding(selected, language);
+  if (!encoding) return null;
+  const source = encoding === 'utf-8' ? await selected.text() : new TextDecoder(encoding).decode(await selected.arrayBuffer());
+  return { file: { name: selected.name, language: language || { id: 'plain', label: 'Plain text' } },
+    source, originLabel: 'Local file', sourceURL: null, encoding: encoding.toUpperCase() };
+}
+
+// An HTML file input supplies a snapshot. A fresh selection is needed after a disk edit.
+function selectAgain() {
+  return new Promise(resolve => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.onchange = () => resolve(input.files[0]);
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
+}
+
+async function chooseFile(selected, asHex, handle) {
   if (!selected) return;
-  input.value = '';
   loading?.abort();
   const controller = new AbortController();
   loading = controller;
@@ -100,26 +119,38 @@ async function chooseFile(input, asHex) {
       openBlob(selected, selected.name, 'Local file');
       return;
     }
-    const language = languageForName(selected.name);
-    const binary = binaryExtensions.includes(fileExtension(selected.name));
-    const encoding = binary ? null : await textEncoding(selected, language);
+    const initial = await readPickedSource(selected);
     if (controller.signal.aborted) return;
-    if (!encoding) {
+    if (!initial) {
       pendingBinary = selected;
       byId('choose-hex').textContent = 'View as hex';
       byId('message').textContent = 'Binary file. Choose View as hex to inspect its bytes.';
       return;
     }
-    const source = encoding === 'utf-8' ? await selected.text() : new TextDecoder(encoding).decode(await selected.arrayBuffer());
-    if (controller.signal.aborted) return;
-    renderViewer({ name: selected.name, language: language || { id: 'plain', label: 'Plain text' } },
-      source, 'Local file', null, encoding.toUpperCase());
+    async function readCurrent() {
+      const latest = handle ? await handle.getFile() : await selectAgain();
+      if (!latest) return null;
+      if (!handle && latest.name !== selected.name) throw new Error('Select ' + selected.name + ' to refresh this file.');
+      const result = await readPickedSource(latest);
+      if (!result) throw new Error('The selected file now contains binary data.');
+      return result;
+    }
+    renderViewer(initial, readCurrent, Boolean(handle));
   } catch {
     if (!controller.signal.aborted) byId('message').textContent = 'Could not open this file. Select it again.';
   }
 }
 
-byId('open').onclick = () => byId('picker').click();
+byId('open').onclick = async () => {
+  if (!window.showOpenFilePicker) return byId('picker').click();
+  try {
+    const [handle] = await window.showOpenFilePicker();
+    await chooseFile(await handle.getFile(), false, handle);
+  } catch (error) {
+    if (error.name === 'SecurityError') byId('picker').click();
+    else if (error.name !== 'AbortError') byId('message').textContent = 'Could not open the file. ' + error.message;
+  }
+};
 byId('choose-hex').onclick = () => {
   if (!pendingBinary) {
     byId('hex-picker').click();
@@ -129,8 +160,13 @@ byId('choose-hex').onclick = () => {
   pendingBinary = null;
   byId('choose-hex').textContent = 'Open file as hex';
 };
-byId('picker').onchange = event => chooseFile(event.target, false);
-byId('hex-picker').onchange = event => chooseFile(event.target, true);
+for (const id of ['picker', 'hex-picker']) {
+  byId(id).onchange = event => {
+    const selected = event.target.files[0];
+    event.target.value = '';
+    chooseFile(selected, id === 'hex-picker');
+  };
+}
 byId('prev').onclick = () => showPage(Math.max(0, start - pageSize));
 byId('next').onclick = () => showPage(start + pageSize);
 byId('jump').onsubmit = event => {
@@ -205,15 +241,14 @@ async function openLink(raw, asHex) {
       byId('url').value = url.href;
       byId('original').href = url.href;
       byId('hex-url').href = chrome.runtime.getURL('hex.html') + '#' + url.href;
-      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '. If this file requires sign-in, open the original URL.');
       if (!asHex) {
-        const result = await readWebSource(response, url, new URL(location.href).searchParams.get('name'));
-        if (!controller.signal.aborted) {
-          renderViewer(result.file, result.source, result.url.host, result.url.href, result.encoding.toUpperCase());
-        }
+        const name = new URL(location.href).searchParams.get('name');
+        const initial = await fetchWebSource(url, name, { signal: controller.signal });
+        if (!controller.signal.aborted) renderViewer(initial, () => fetchWebSource(url, name, { cache: 'no-cache' }));
         return;
       }
+      const response = await fetch(url, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '. If this file requires sign-in, open the original URL.');
       blob = await response.blob();
     }
     if (controller.signal.aborted) return;

@@ -77,5 +77,12 @@ export async function readWebSource(response, requested, suggestedName) {
   else if (sample[0] === 0xef && sample[1] === 0xbb && sample[2] === 0xbf) encoding = 'utf-8';
   const decoder = new TextDecoder(encoding);
   if (/[\u0000-\u0008\u000e-\u001f]/.test(decoder.decode(sample))) throw new Error(binaryError);
-  return { file: { name, language }, url, encoding: decoder.encoding, source: decoder.decode(await blob.arrayBuffer()) };
+  return { file: { name, language }, sourceURL: url.href, originLabel: url.host,
+    encoding: decoder.encoding.toUpperCase(), source: decoder.decode(await blob.arrayBuffer()) };
+}
+
+export async function fetchWebSource(url, suggestedName, options) {
+  const response = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', ...options });
+  if (!response.ok) throw new Error('The server returned HTTP ' + response.status + '. If this file requires sign-in, open the original URL.');
+  return readWebSource(response, url, suggestedName);
 }

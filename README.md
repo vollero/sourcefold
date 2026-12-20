@@ -22,6 +22,10 @@ Each row shows the offset, 16 hexadecimal bytes, and printable ASCII. Use **Prev
 
 ## Adjust the viewer
 
+Choose **Refresh** to read the latest version in place, or enable **Auto-refresh** to check every five seconds while the viewer tab is visible. Your Markdown view, wrapping, font size and zoom stay selected. If a read fails, the last version stays on screen and automatic checks pause. Use **Refresh** to retry.
+
+**Open file** uses a read-only file handle when the browser supports it, so edits saved on disk appear on refresh. With the fallback file chooser, **Refresh** asks you to select the file again. In Markdown **Preview**, each fenced or indented code block has a **Copy block** button that copies its contents with whitespace intact.
+
 Turn on **Wrap lines** to fit long lines to the code panel. Each source line keeps its number, and copying, saving, and selecting a snapshot range use the original line breaks. Choose **Font size** to resize the code or **Viewer zoom** to scale the entire interface. Each file opens with wrapping off, automatic font size, and 100% viewer zoom.
 
 ## Save a code snapshot
@@ -51,7 +55,7 @@ The viewer follows the system light or dark theme. Files over 160,000 UTF-16 cod
 ## Development
 
 - `npm test` checks the file-matching rules.
-- `npm run package` builds the extension and produces `dist/sourcefold-0.7.0.zip` using Python 3.
+- `npm run package` builds the extension and produces `dist/sourcefold-0.8.0.zip` using Python 3.
 - For a real-browser check, run `npx playwright-core install chromium`, then `npm run build` and `npm run test:browser`. Linux CI installs browser system dependencies as well. The test saves a 1280 × 800 screenshot of the running viewer.
 - To add a language, update `src/formats.mjs`, its bundled Prism grammar dependencies, and the MIME rules where necessary.
 - To publish a GitHub Release, push an annotated tag matching the package version (for example, `v0.5.0`). After the Chromium checks pass, the release uses the tag annotation as its notes and attaches the tested ZIP.

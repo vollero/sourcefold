@@ -55,6 +55,11 @@ export async function verifyLocalFiles(context, id) {
     assert.equal(await page.locator('code').textContent(), yaml);
     await page.getByRole('button', { name: 'Copy code' }).click();
     await page.getByRole('button', { name: 'Copied' }).waitFor();
+    await writeFile(path.join(dir, name), 'title: changed on disk\n');
+    await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await page.getByText('Source updated.').waitFor();
+    assert.equal(await page.locator('code').textContent(), 'title: changed on disk\n');
+    assert.equal(await page.getByLabel('Viewer zoom').inputValue(), '125%');
 
     await page.goto(pathToFileURL(path.join(dir, 'index.html')).href);
     await page.getByRole('link', { name: 'Open YAML' }).click();

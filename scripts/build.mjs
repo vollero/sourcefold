@@ -1,5 +1,5 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { formats, fileExtension, languageForName } from '../src/formats.mjs';
+import { formats, fileExtension, languageForName, sourceMediaPatterns, binaryExtensions } from '../src/formats.mjs';
 import { createRules } from '../src/rules.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -33,7 +33,12 @@ const viewer = [
 ].join('\n');
 await Promise.all([
   writeFile(new URL('viewer.js', out), viewer),
-  writeFile(new URL('content.js', out), '(() => {\n' + await read('src/entry.js') + '\n})();\n'),
+  // Chrome content scripts are classic scripts. Include the same web reader as the toolbar.
+  writeFile(new URL('content.js', out), ['(() => {',
+    'const binaryExtensions = ' + JSON.stringify(binaryExtensions) + ';',
+    'const sourceMediaPatterns = ' + JSON.stringify(sourceMediaPatterns) + ';',
+    (await read('src/source-url.mjs')).replace(/^import .*;$/m, '').replace(/^export /gm, ''),
+    await read('src/entry.js'), '})();\n'].join('\n')),
   // Keep the explicit hex entry point used by context-menu links and existing tabs.
   cp(new URL('../src/open.html', import.meta.url), new URL('hex.html', out)),
   ...['background.js', 'formats.mjs', 'source-url.mjs', 'local.html', 'local.js', 'open.html', 'hex.js', 'hex.css', 'viewer.css'].map(file =>

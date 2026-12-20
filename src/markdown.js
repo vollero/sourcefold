@@ -10,7 +10,7 @@ function markdownURL(destination, base, image) {
   return null;
 }
 
-function renderMarkdown(source, base, prism) {
+function renderMarkdown(source, base, prism, status) {
   const article = element('article', 'markdown-document');
   article.setAttribute('aria-label', 'Markdown preview');
   const parser = loadMarkdownParser();
@@ -76,7 +76,9 @@ function renderMarkdown(source, base, prism) {
         if (prism && format) appendTokens(code, prism.tokenize(token.content, prism.languages[format.id]));
         else code.textContent = token.content;
         pre.append(code);
-        current.append(pre);
+        const block = element('div', 'markdown-block');
+        block.append(copyButton('Copy block', 'secondary', () => token.content, code, status), pre);
+        current.append(block);
       } else if (token.type === 'code_inline') {
         current.append(element('code', '', token.content));
       } else if (token.type === 'hardbreak' || token.type === 'hr') {
@@ -91,7 +93,7 @@ function renderMarkdown(source, base, prism) {
   return article;
 }
 
-function addMarkdownViews(controls, panel, pre, source, base, getPrism) {
+function addMarkdownViews(controls, panel, pre, status) {
   const modes = element('div', 'view-modes');
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Markdown view');
@@ -107,21 +109,25 @@ function addMarkdownViews(controls, panel, pre, source, base, getPrism) {
   imageLabel.hidden = true;
   controls.append(imageLabel);
 
-  let preview;
+  let documentSource, prism, preview;
+  let showingPreview = false;
   let previewImages = [];
-  images.addEventListener('change', () => {
+  function displayImages() {
     for (const img of previewImages) {
       img.hidden = !images.checked;
       img.previousElementSibling.hidden = images.checked;
       if (images.checked) img.src = img.dataset.src;
       else img.removeAttribute('src');
     }
-  });
+  }
+  images.addEventListener('change', displayImages);
   function select(showPreview) {
+    showingPreview = showPreview;
     if (showPreview && !preview) {
-      preview = renderMarkdown(source, base, getPrism());
+      preview = renderMarkdown(documentSource.source, documentSource.sourceURL, prism, status);
       panel.append(preview);
       previewImages = preview.querySelectorAll('img[data-src]');
+      if (images.checked) displayImages();
     }
     pre.hidden = showPreview;
     if (preview) preview.hidden = !showPreview;
@@ -132,5 +138,19 @@ function addMarkdownViews(controls, panel, pre, source, base, getPrism) {
   }
   raw.addEventListener('click', () => select(false));
   formatted.addEventListener('click', () => select(true));
-  select(false);
+  return (next, highlighter) => {
+    if (documentSource?.sourceURL !== next?.sourceURL) images.checked = false;
+    documentSource = next;
+    prism = highlighter;
+    preview?.remove();
+    preview = null;
+    previewImages = [];
+    modes.hidden = !next;
+    if (next) select(showingPreview);
+    else {
+      showingPreview = false;
+      pre.hidden = false;
+      imageLabel.hidden = true;
+    }
+  };
 }

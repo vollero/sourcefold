@@ -117,6 +117,9 @@ code { font: inherit; }
 .markdown-document code { font: .9em/1.5 "IBM Plex Mono", Consolas, monospace; }
 .markdown-document :not(pre) > code { background: var(--rail); padding: .12em .3em; border-radius: 3px; }
 .markdown-document pre { padding: .9em 1em; border-radius: 6px; background: var(--rail); overflow: auto; tab-size: 4; }
+.markdown-block { display: grid; min-width: 0; margin-bottom: 1em; border-radius: 6px; background: var(--rail); }
+.markdown-block button { justify-self: end; margin: .4em .5em 0; padding: 3px 8px; min-height: 28px; }
+.markdown-block pre { min-width: 0; margin: 0; padding-top: .35em; }
 .wrapped .markdown-document pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-document table { display: block; max-width: 100%; overflow: auto; border-collapse: collapse; }
 .markdown-document :is(th,td) { text-align: left; padding: .35em .75em; border: 1px solid var(--line); }

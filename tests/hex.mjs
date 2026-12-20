@@ -42,6 +42,7 @@ export async function verifyHex(page, origin, id) {
   await page.getByText('The server returned HTTP 404.', { exact: false }).waitFor();
   const picker = 'chrome-extension://' + id + '/open.html';
   await page.goto(picker);
+  await page.evaluate(() => { window.showOpenFilePicker = undefined; });
   const choosing = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Open file', exact: true }).click();
   await (await choosing).setFiles({ name: 'custom.xyz', mimeType: 'application/octet-stream',
@@ -79,4 +80,10 @@ export async function verifyHex(page, origin, id) {
   await page.goto(picker);
   await page.locator('#picker').setInputFiles({ name: 'NOTES', mimeType: '', buffer: Buffer.from('café\n') });
   assert.equal(await page.locator('.source code').textContent(), 'café\n');
+  assert.equal(await page.getByLabel('Auto-refresh').count(), 0);
+  const reselect = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await (await reselect).setFiles({ name: 'NOTES', mimeType: '', buffer: Buffer.from('new text\n') });
+  await page.getByText('Source updated.').waitFor();
+  assert.equal(await page.locator('.source code').textContent(), 'new text\n');
 }

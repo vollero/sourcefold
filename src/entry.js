@@ -25,7 +25,23 @@ const file = identifyFile(new URL(location.href));
 if (file && document.contentType === 'text/plain' && document.body) {
   // Chromium omits the native <pre> for an empty response.
   const original = document.querySelector('body > pre') || document.body;
-  renderViewer(file, original.textContent);
+  const url = new URL(location.href);
+  async function readCurrent() {
+    let next;
+    if (window.origin === 'null') {
+      // Sandboxed raw-file pages cannot make same-origin requests.
+      const { result, error } = await chrome.runtime.sendMessage({ type: 'refresh-sandboxed-source' });
+      if (error) throw new Error(error);
+      next = result;
+    } else {
+      next = await fetchWebSource(url, file.name, { mode: 'same-origin', credentials: 'same-origin', cache: 'no-cache' });
+    }
+    // Match Chrome's text document, which normalizes line endings on initial navigation.
+    next.source = next.source.replace(/\r\n?/g, '\n');
+    return next;
+  }
+  renderViewer({ file, source: original.textContent, sourceURL: url.href,
+    originLabel: url.host, encoding: document.characterSet }, readCurrent);
 } else {
   document.addEventListener('click', handleDownloadLink, true);
   document.addEventListener('auxclick', handleDownloadLink, true);

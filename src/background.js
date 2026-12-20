@@ -1,5 +1,5 @@
 import { formats, languageForName } from './formats.mjs';
-import { sourcePageURL, webURL } from './source-url.mjs';
+import { fetchWebSource, sourcePageURL, webURL } from './source-url.mjs';
 
 chrome.action.onClicked.addListener(() => chrome.tabs.create({ url: chrome.runtime.getURL('open.html') }));
 chrome.contextMenus.onClicked.addListener(info => {
@@ -9,7 +9,15 @@ chrome.contextMenus.onClicked.addListener(info => {
   chrome.tabs.create({ url: info.menuItemId === 'open-source' ? sourcePageURL(url) : chrome.runtime.getURL('hex.html') + '#' + url.href });
 });
 
-chrome.runtime.onMessage.addListener((message, sender) => {
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type === 'refresh-sandboxed-source' && sender.tab && sender.frameId === 0 && sender.origin === 'null') {
+    // Only re-read the sending document. Never follow a redirect or accept a caller-supplied URL.
+    const url = webURL(sender.url);
+    if (!languageForName(url.pathname)) return;
+    fetchWebSource(url, null, { redirect: 'error', cache: 'no-cache' })
+      .then(result => respond({ result }), error => respond({ error: error.message }));
+    return true;
+  }
   if (message?.type !== 'open-source-download' || !sender.tab || sender.frameId !== 0 || typeof message.name !== 'string') return;
   let url;
   try { url = webURL(message.url); } catch { return; }

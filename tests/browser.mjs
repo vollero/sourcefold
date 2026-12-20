@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import { verifyLocalFiles } from './local-files.mjs';
 import { readingSample, verifyReadingControls } from './reading-controls.mjs';
 import { verifyHex, binarySample } from './hex.mjs';
+import { verifyRefresh, verifyPickedRefresh } from './refresh.mjs';
 
 const sample = await readFile(new URL('fixtures/word_count.py', import.meta.url), 'utf8');
 const markdown = await readFile(new URL('fixtures/guide.markdown', import.meta.url), 'utf8');
@@ -72,7 +73,7 @@ const server = createServer((req, res) => {
   }
   const fixture = sources[url.pathname];
   if (!fixture) { res.writeHead(404); return res.end(); }
-  const headers = { 'Cache-Control': 'no-store' };
+  const headers = { 'Cache-Control': url.pathname === '/refresh.md' ? 'private, max-age=3600' : 'no-store' };
   if (fixture[0]) headers['Content-Type'] = fixture[0];
   if (['/word_count.py', '/file.CPP', '/hello.cc', '/README.MD', '/schema.YML', '/untyped.yaml', '/firmware.BIN', '/archive.zip'].includes(url.pathname)) {
     headers['Content-Disposition'] = 'attachment; filename="' + url.pathname.slice(1) + '"';
@@ -124,6 +125,7 @@ try {
   });
   page.setDefaultTimeout(10_000);
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'chrome-extension://' + id });
   await page.goto(origin + '/settings.yaml');
   await page.getByRole('heading', { name: 'settings.yaml' }).waitFor();
   await page.getByRole('button', { name: 'Copy code' }).click();
@@ -294,6 +296,15 @@ try {
   assert.equal(await readFile(await download.path(), 'utf8'), sample);
   assert.equal(requests.get('/word_count.py'), 1);
   await verifyReadingControls(page, origin + '/wrap.py');
+  await verifyRefresh(page, origin, id, sources);
+  await verifyPickedRefresh(page, id);
+
+  await page.goto(origin + '/settings.yaml');
+  await page.getByRole('heading', { name: 'settings.yaml' }).waitFor();
+  sources['/settings.yaml'][1] = 'updated: true\n';
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await page.getByText('Source updated.').waitFor();
+  assert.equal(await page.locator('.source code').textContent(), sources['/settings.yaml'][1]);
 
   for (const filename of ['/settings.yaml', '/unsafe.c', '/latin.c', '/large.py', '/blank.py']) {
     await page.goto(origin + filename);
