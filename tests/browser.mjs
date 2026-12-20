@@ -124,8 +124,8 @@ try {
     }
   });
   page.setDefaultTimeout(10_000);
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'chrome-extension://' + id });
+  // The disposable context includes both HTTP documents and extension pages.
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(origin + '/settings.yaml');
   await page.getByRole('heading', { name: 'settings.yaml' }).waitFor();
   await page.getByRole('button', { name: 'Copy code' }).click();
